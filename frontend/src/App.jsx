@@ -64,25 +64,36 @@ function LandingPage() {
     return () => { active = false }
   }, [])
 
+  // Realtime Polling antrean publik setiap 7 detik (Requirement 4)
   useEffect(() => {
     let active = true
-    api.get('/public/queues')
-      .then(({ data }) => {
-        if (active) {
-          const publicData = data.data || {}
-          setPublicQueues(Array.isArray(publicData.queues) ? publicData.queues : [])
-          setQueueSummary({
-            currently_served: publicData.currently_served || null,
-            waiting_count: Number(publicData.waiting_count) || 0,
-          })
-          setQueueState('loaded')
-        }
-      })
-      .catch(() => {
-        if (active) setQueueState('unavailable')
-      })
-    return () => { active = false }
-  }, [])
+    const fetchQueues = () => {
+      api.get('/public/queues')
+        .then(({ data }) => {
+          if (active) {
+            const publicData = data.data || {}
+            setPublicQueues(Array.isArray(publicData.queues) ? publicData.queues : [])
+            setQueueSummary({
+              currently_served: publicData.currently_served || null,
+              waiting_count: Number(publicData.waiting_count) || 0,
+            })
+            setQueueState('loaded')
+          }
+        })
+        .catch(() => {
+          if (active && queueState === 'loading') {
+            setQueueState('unavailable')
+          }
+        })
+    }
+
+    fetchQueues()
+    const timer = setInterval(fetchQueues, 7000)
+    return () => {
+      active = false
+      clearInterval(timer)
+    }
+  }, [queueState])
 
   useEffect(() => {
     const root = landingRef.current
@@ -120,7 +131,7 @@ function LandingPage() {
     window.history.replaceState(null, '', link.getAttribute('href'))
   }
 
-  return <main className="landing-page" ref={landingRef} onClick={handleLandingNavigation}>
+  return <div className="landing-page-wrapper"><main className="landing-page" ref={landingRef} onClick={handleLandingNavigation}>
     <header className="landing-header">
       <Link className="landing-brand" to="/" aria-label="Klinik Polinela, beranda" onClick={closeMenu}>
         <img src={clinicLogo} alt="Logo Klinik Polinela" />
@@ -155,7 +166,16 @@ function LandingPage() {
 
     <section className="landing-hero" id="beranda">
       <div className="landing-hero-copy"><span className="landing-eyebrow"><span className="landing-eyebrow-dot" /> LAYANAN KESEHATAN KAMPUS</span><h1>Jaga Kesehatan, Dukung Aktivitas dan <em>Prestasimu.</em></h1><p>Klinik Politeknik Negeri Lampung hadir untuk memberikan informasi dan layanan kesehatan bagi mahasiswa serta seluruh civitas akademika.</p><div className="landing-hero-actions"><a className="landing-cta" href="#antrean">Lihat Antrean <ArrowRight size={17} /></a><a className="landing-text-link" href="#layanan">Jelajahi Layanan <ArrowDown size={16} /></a></div><div className="landing-hero-caption"><span className="landing-caption-icon"><HeartPulse size={17} /></span><span>Pelayanan kesehatan untuk civitas akademika Polinela.</span></div></div>
-      <div className="landing-hero-visual" aria-label="Ilustrasi identitas Klinik Polinela"><div className="landing-visual-halo"/><div className="landing-visual-frame landing-visual-phone"><img src={heroIllustration} alt="Pratinjau tampilan mobile Klinik Polinela" /></div><div className="landing-visual-brand"><img src={clinicLogo} alt="" /><span><strong>Klinik Polinela</strong><small>Politeknik Negeri Lampung</small></span><HeartPulse size={21} /></div><div className="landing-visual-stamp"><span>SEHAT</span><HeartPulse size={20} /><span>BERKARYA</span></div></div>
+      <div className="landing-hero-visual" aria-label="Ilustrasi identitas Klinik Polinela">
+        <div className="landing-hero-phone-group">
+          <span className="hero-decor-circle-1" />
+          <span className="hero-decor-ring-2" />
+          <span className="hero-decor-circle-3" />
+          <span className="hero-decor-shadow" />
+          <div className="landing-visual-frame landing-visual-phone"><img src={heroIllustration} alt="Pratinjau tampilan mobile Klinik Polinela" /></div>
+        </div>
+        <div className="landing-visual-brand"><img src={clinicLogo} alt="" /><span><strong>Klinik Polinela</strong><small>Politeknik Negeri Lampung</small></span><HeartPulse size={21} /></div><div className="landing-visual-stamp"><span>SEHAT</span><HeartPulse size={20} /><span>BERKARYA</span></div>
+      </div>
     </section>
 
     <section className="landing-benefits" aria-label="Keunggulan informasi klinik"><div className="landing-benefits-grid">{benefits.map(({ icon: Icon, title, description }) => <article className="landing-benefit" key={title}><span className="landing-icon-box"><Icon size={21} strokeWidth={1.8} /></span><span className="landing-benefit-copy"><strong>{title}</strong><small>{description}</small></span></article>)}</div></section>
@@ -175,7 +195,7 @@ function LandingPage() {
     <section className="landing-location" id="lokasi"><div className="landing-location-copy"><span className="landing-eyebrow">KUNJUNGI KAMI</span><h2>Temukan Klinik Polinela</h2><p>Lokasi klinik berada di lingkungan Politeknik Negeri Lampung. Silakan hubungi pihak kampus atau petugas klinik untuk petunjuk lokasi dan informasi kontak terbaru.</p><div className="landing-location-facts"><span><MapPin size={18} /><span><strong>Klinik Politeknik Negeri Lampung</strong><small>Politeknik Negeri Lampung</small></span></span><span><Clock3 size={18} /><span><strong>Jam operasional</strong><small>Konfirmasi kepada pihak klinik untuk informasi terbaru</small></span></span></div><a className="landing-location-button" href="https://polinela.ac.id/" target="_blank" rel="noreferrer">Lihat Lokasi Kampus <ArrowRight size={16} /></a></div><div className="landing-map-placeholder"><div className="landing-map-grid"/><span className="landing-map-pin"><MapPin size={25} /></span><div className="landing-map-card"><img src={clinicLogo} alt="" /><span><strong>Klinik Polinela</strong><small>Politeknik Negeri Lampung</small></span></div><span className="landing-map-note">Peta lokasi kampus</span></div></section>
 
     <footer className="landing-footer"><div className="landing-footer-main"><div className="landing-footer-brand"><Link className="landing-footer-logo" to="/"><img src={clinicLogo} alt="Logo Klinik Polinela" /><span><strong>KLINIK POLINELA</strong><small>Politeknik Negeri Lampung</small></span></Link><p>Mendukung kesehatan mahasiswa dan seluruh civitas akademika Politeknik Negeri Lampung.</p></div><div className="landing-footer-column"><strong>Navigasi Cepat</strong><a href="#beranda">Beranda</a><a href="#tentang">Tentang Klinik</a><a href="#layanan">Layanan</a><a href="#jadwal">Jadwal Dokter</a></div><div className="landing-footer-column"><strong>Informasi Layanan</strong><a href="#informasi">Antrean Klinik</a><a href="#jadwal">Informasi Dokter</a><a href="#lokasi">Lokasi Klinik</a><Link to="/login">Login Admin & Dokter</Link></div><div className="landing-footer-column landing-footer-contact"><strong>Lokasi & Waktu</strong><span><MapPin size={16} /> Politeknik Negeri Lampung</span><span><Clock3 size={16} /> Hubungi klinik untuk jam terbaru</span><a href="https://polinela.ac.id/" target="_blank" rel="noreferrer">Situs Polinela <ArrowRight size={14} /></a></div></div><div className="landing-footer-bottom"><span>© 2026 Klinik Politeknik Negeri Lampung</span><span>Sehat untuk terus berkarya.</span></div></footer>
-  </main>
+  </main></div>
 }
 
 export default function App() {
