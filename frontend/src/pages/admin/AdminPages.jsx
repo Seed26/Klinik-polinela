@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Activity, AlertCircle, BarChart2, Bell, CalendarDays, Calendar, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, ClipboardList, Download, Edit, ListOrdered, PackagePlus, Pencil, Pill, Plus, PlusCircle, RefreshCw, Search, Send, Stethoscope, Trash2, TrendingUp, User, Users, Volume2, X, XCircle } from 'lucide-react'
+import { Activity, AlertCircle, BarChart2, Bell, CalendarDays, Calendar, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, ClipboardList, Download, Edit, FileText, History, Info, ListOrdered, PackagePlus, Pencil, Pill, Plus, PlusCircle, QrCode, RefreshCw, Search, Send, ShieldCheck, Stethoscope, Trash2, TrendingUp, Upload, User, Users, Volume2, X, XCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
@@ -297,12 +297,17 @@ export function AdminQueuesPage() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [callingId, setCallingId] = useState(null)
+  const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7))
 
   const { data, loading, error, refresh } = useAdminData('/admin/queues', [])
 
   useEffect(() => {
-    refresh({ date })
-  }, [date, refresh])
+    if (activeTab === 'data') {
+      refresh({ month: selectedMonth })
+    } else {
+      refresh({ date })
+    }
+  }, [activeTab, date, selectedMonth, refresh])
 
   useEffect(() => {
     const handleClickOutside = () => setActivePopover(null)
@@ -611,75 +616,130 @@ export function AdminQueuesPage() {
                 <button disabled={page >= pageCount} onClick={() => setPage(page + 1)}>Berikutnya</button>
               </div>
             </>
-          ) : (
-            <div className="chart-container-v2">
-              <header className="chart-header-v2">
-                <div className="header-left">
-                  <div className="chart-title">
-                    <BarChart2 size={20} />
-                    <div>
-                      <h4>Jumlah Antrean per Hari</h4>
-                      <p>Data harian bulan {new Date().toLocaleString('id-ID', { month: 'long', year: 'numeric' })}. Tampilan dimulai dari awal setiap tanggal 1.</p>
+          ) : (() => {
+            const [selectedYear, selectedMonthNum] = selectedMonth.split('-').map(Number)
+            const daysInMonth = new Date(selectedYear, selectedMonthNum, 0).getDate()
+            const monthDateObj = new Date(selectedYear, selectedMonthNum - 1, 1)
+            const monthName = monthDateObj.toLocaleString('id-ID', { month: 'long', year: 'numeric' })
+            const now = new Date()
+            const isCurrentMonth = now.getFullYear() === selectedYear && (now.getMonth() + 1) === selectedMonthNum
+            const todayNum = isCurrentMonth ? now.getDate() : -1
+
+            // Hitung data per hari dari allRows
+            const dailyStats = {}
+            for (let d = 1; d <= daysInMonth; d++) {
+              dailyStats[d] = { total: 0, selesai: 0, dibatalkan: 0 }
+            }
+            allRows.forEach(r => {
+              if (r.visit_date) {
+                const day = parseInt(r.visit_date.slice(8, 10), 10)
+                if (dailyStats[day]) {
+                  dailyStats[day].total += 1
+                  if (r.status === 'Selesai') dailyStats[day].selesai += 1
+                  if (r.status === 'Dibatalkan') dailyStats[day].dibatalkan += 1
+                }
+              }
+            })
+
+            const maxDailyCount = Math.max(...Object.values(dailyStats).map(s => s.total), kpi.kuota || 60)
+            const ySteps = [maxDailyCount, Math.round(maxDailyCount * 0.75), Math.round(maxDailyCount * 0.5), Math.round(maxDailyCount * 0.25), 0]
+
+            return (
+              <div className="chart-container-v2">
+                <header className="chart-header-v2">
+                  <div className="header-left">
+                    <div className="chart-title">
+                      <BarChart2 size={20} />
+                      <div>
+                        <h4>Jumlah Antrean per Hari</h4>
+                        <p>Data harian bulan {monthName}. Tampilan dimulai dari tanggal 1 hingga {daysInMonth}.</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="header-right" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#f8fafc', padding: '4px 8px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                      <Calendar size={15} style={{ color: '#0071CE' }} />
+                      <input 
+                        type="month" 
+                        value={selectedMonth} 
+                        onChange={(e) => e.target.value && setSelectedMonth(e.target.value)}
+                        style={{ border: 'none', background: 'transparent', fontSize: '13px', fontWeight: 600, color: '#1e293b', outline: 'none', cursor: 'pointer' }}
+                      />
+                    </div>
+                    <button className="btn-download-white-v2" onClick={() => {
+                      const headers = ['Tanggal', 'Nomor Antrean', 'Nama Pasien', 'NPM/NIP', 'Status']
+                      const csv = [headers.join(','), ...allRows.map(r => [
+                        `"${r.visit_date}"`, `"${r.queue_number}"`, `"${r.patient_profile?.user?.name || '-'}"`, `"${r.patient_profile?.identifier_number || '-'}"`, `"${r.status}"`
+                      ].join(','))].join('\n')
+                      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+                      const url = URL.createObjectURL(blob)
+                      const a = document.createElement('a')
+                      a.href = url
+                      a.download = `Rekap_Antrean_${selectedMonth}.xlsx`
+                      a.click()
+                    }}>
+                      <Download size={16} /> Download Rekap Bulanan (XLSX)
+                    </button>
+                  </div>
+                </header>
+
+                <div className="chart-visual-v2">
+                  <div className="y-axis-v2">
+                    {ySteps.map((val, idx) => <span key={idx}>{val}</span>)}
+                  </div>
+                  <div className="chart-area-v2">
+                    <div className="quota-line-v2" style={{ bottom: `${(kpi.kuota / maxDailyCount) * 100}%` }}>
+                      <span>● Kuota Harian Maks: {kpi.kuota} Pasien</span>
+                    </div>
+                    <div className="bars-v2">
+                      {[...Array(daysInMonth)].map((_, i) => {
+                        const day = i + 1
+                        const count = dailyStats[day]?.total || 0
+                        const selesaiCount = dailyStats[day]?.selesai || 0
+                        const batalCount = dailyStats[day]?.dibatalkan || 0
+
+                        let type = 'future'
+                        if (isCurrentMonth) {
+                          if (day < todayNum) type = 'past'
+                          if (day === todayNum) type = 'today'
+                        } else if (new Date(selectedYear, selectedMonthNum - 1, day) < now) {
+                          type = 'past'
+                        }
+
+                        const barHeight = count > 0 ? Math.max(6, Math.min(100, (count / maxDailyCount) * 100)) : 3
+
+                        return (
+                          <div key={i} className="bar-wrapper-v2 group">
+                            <div 
+                              className={`bar-v2 ${type}`} 
+                              style={{ height: `${barHeight}%` }}
+                            ></div>
+                            <span className="bar-label-v2">{day}</span>
+                            
+                            <div className="chart-tooltip-v2">
+                              <strong>{day} {monthName} {day === todayNum && <span className="tooltip-today">Hari ini</span>}</strong>
+                              <div>{count} Antrean Tercatat</div>
+                              <ul>
+                                <li className="done">● {selesaiCount} Selesai</li>
+                                <li className="cancel">● {batalCount} Dibatalkan</li>
+                              </ul>
+                            </div>
+                          </div>
+                        )
+                      })}
                     </div>
                   </div>
                 </div>
-                <div className="header-right">
-                  <button className="btn-month-v2">
-                    <Calendar size={16} /> {new Date().toLocaleString('id-ID', { month: 'long', year: 'numeric' })} <ChevronDown size={16} />
-                  </button>
-                  <button className="btn-download-white-v2">
-                    <Download size={16} /> Download Rekap Harian (XLSX)
-                  </button>
-                </div>
-              </header>
 
-              <div className="chart-visual-v2">
-                <div className="y-axis-v2">
-                  {[60, 45, 30, 15, 0].map(val => <span key={val}>{val}</span>)}
-                </div>
-                <div className="chart-area-v2">
-                  <div className="quota-line-v2" style={{ bottom: '100%' }}>
-                    <span>● Kuota Harian Maks: {kpi.kuota} Pasien</span>
-                  </div>
-                  <div className="bars-v2">
-                    {[...Array(30)].map((_, i) => {
-                      const day = i + 1
-                      const today = new Date().getDate()
-                      let type = 'future'
-                      if (day < today) type = 'past'
-                      if (day === today) type = 'today'
-                      
-                      return (
-                        <div key={i} className="bar-wrapper-v2 group">
-                          <div 
-                            className={`bar-v2 ${type}`} 
-                            style={{ height: day === today ? `${(kpi.hariIni / kpi.kuota) * 100}%` : '5%' }}
-                          ></div>
-                          <span className="bar-label-v2">{day}</span>
-                          
-                          <div className="chart-tooltip-v2">
-                            <strong>{day} {new Date().toLocaleString('id-ID', { month: 'long' })} {day === today && <span className="tooltip-today">Hari ini</span>}</strong>
-                            <div>{day === today ? kpi.hariIni : 0} Antrean Tercatat</div>
-                            <ul>
-                              <li className="done">● {day === today ? kpi.selesai : 0} Selesai</li>
-                              <li className="cancel">● 0 Dibatalkan</li>
-                            </ul>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
+                <div className="chart-legend-v2">
+                  <span><span className="dot past"></span> Hari lalu</span>
+                  {isCurrentMonth && <span><span className="dot today"></span> Hari ini ({todayNum})</span>}
+                  <span><span className="dot future"></span> Belum berjalan</span>
+                  <span><span className="dot-line"></span> Batas kuota harian ({kpi.kuota})</span>
                 </div>
               </div>
-
-              <div className="chart-legend-v2">
-                <span><span className="dot past"></span> Hari lalu (1 – {new Date().getDate() - 1})</span>
-                <span><span className="dot today"></span> Hari ini ({new Date().getDate()})</span>
-                <span><span className="dot future"></span> Belum berjalan ({new Date().getDate() + 1} – 30)</span>
-                <span><span className="dot-line"></span> Batas kuota harian ({kpi.kuota})</span>
-              </div>
-            </div>
-          )}
+            )
+          })()}
         </div>
       </div>
 

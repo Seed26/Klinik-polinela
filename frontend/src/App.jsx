@@ -143,25 +143,9 @@ function LandingPage() {
         <a href="#beranda" onClick={closeMenu}>Beranda</a><a href="#tentang" onClick={closeMenu}>Tentang Klinik</a><a href="#layanan" onClick={closeMenu}>Layanan</a><a href="#jadwal" onClick={closeMenu}>Jadwal Dokter</a><a href="#informasi" onClick={closeMenu}>Informasi</a><a href="#antrean" onClick={closeMenu}>Lihat Antrean</a>
       </nav>
       <div className="landing-actions">
-        {!loading && isStaff ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Link className="landing-login landing-login-primary" to={portal}>
-              Portal {user.role === 'doctor' ? 'Dokter' : 'Admin'} <ArrowRight size={16} />
-            </Link>
-            <Link className="landing-login landing-login-secondary" to="/login" style={{ padding: '8px 12px', fontSize: '13px' }}>
-              Ganti Akun
-            </Link>
-          </div>
-        ) : (
-          <>
-            <Link className="landing-login landing-login-secondary" to={loginHref}>
-              Login Admin / Dokter
-            </Link>
-            <a className="landing-login landing-login-primary" href="#antrean">
-              Lihat Antrean <ArrowRight size={16} />
-            </a>
-          </>
-        )}
+        <a className="landing-login landing-login-primary" href="#antrean">
+          Lihat Antrean <ArrowRight size={16} />
+        </a>
       </div>
     </header>
 
@@ -215,7 +199,7 @@ function LandingPage() {
       <MapSection />
     </section>
 
-    <footer className="landing-footer"><div className="landing-footer-main"><div className="landing-footer-brand"><Link className="landing-footer-logo" to="/"><img src={clinicLogo} alt="Logo Klinik Polinela" /><span><strong>KLINIK POLINELA</strong><small>Politeknik Negeri Lampung</small></span></Link><p>Mendukung kesehatan mahasiswa dan seluruh civitas akademika Politeknik Negeri Lampung.</p></div><div className="landing-footer-column"><strong>Navigasi Cepat</strong><a href="#beranda">Beranda</a><a href="#tentang">Tentang Klinik</a><a href="#layanan">Layanan</a><a href="#jadwal">Jadwal Dokter</a></div><div className="landing-footer-column"><strong>Informasi Layanan</strong><a href="#informasi">Antrean Klinik</a><a href="#jadwal">Informasi Dokter</a><a href="#lokasi">Lokasi Klinik</a><Link to="/login">Login Admin & Dokter</Link></div><div className="landing-footer-column landing-footer-contact"><strong>Lokasi & Waktu</strong><span><MapPin size={16} /> Politeknik Negeri Lampung</span><span><Clock3 size={16} /> Hubungi klinik untuk jam terbaru</span><a href="https://polinela.ac.id/" target="_blank" rel="noreferrer">Situs Polinela <ArrowRight size={14} /></a></div></div><div className="landing-footer-bottom"><span>© 2026 Klinik Politeknik Negeri Lampung</span><span>Sehat untuk terus berkarya.</span></div></footer>
+    <footer className="landing-footer"><div className="landing-footer-main"><div className="landing-footer-brand"><Link className="landing-footer-logo" to="/"><img src={clinicLogo} alt="Logo Klinik Polinela" /><span><strong>KLINIK POLINELA</strong><small>Politeknik Negeri Lampung</small></span></Link><p>Mendukung kesehatan mahasiswa dan seluruh civitas akademika Politeknik Negeri Lampung.</p></div><div className="landing-footer-column"><strong>Navigasi Cepat</strong><a href="#beranda">Beranda</a><a href="#tentang">Tentang Klinik</a><a href="#layanan">Layanan</a><a href="#jadwal">Jadwal Dokter</a></div><div className="landing-footer-column"><strong>Informasi Layanan</strong><a href="#informasi">Antrean Klinik</a><a href="#jadwal">Informasi Dokter</a><a href="#lokasi">Lokasi Klinik</a></div><div className="landing-footer-column landing-footer-contact"><strong>Lokasi & Waktu</strong><span><MapPin size={16} /> Politeknik Negeri Lampung</span><span><Clock3 size={16} /> Hubungi klinik untuk jam terbaru</span><a href="https://polinela.ac.id/" target="_blank" rel="noreferrer">Situs Polinela <ArrowRight size={14} /></a></div></div><div className="landing-footer-bottom"><span>© 2026 Klinik Politeknik Negeri Lampung</span><span>Sehat untuk terus berkarya.</span></div></footer>
   </main></div>
 }
 

@@ -71,6 +71,10 @@ class AdminController extends Controller
 
         if ($request->has('date') && $request->date) {
             $query->where('visit_date', $request->date);
+        } elseif ($request->has('month') && $request->month) {
+            $year = (int) substr($request->month, 0, 4);
+            $month = (int) substr($request->month, 5, 2);
+            $query->whereYear('visit_date', $year)->whereMonth('visit_date', $month);
         }
 
         if ($request->has('status') && $request->status && $request->status !== 'Semua') {
