@@ -474,7 +474,7 @@ export function AdminQueuesPage() {
         </div>
         {(activeTab === 'permintaan' || activeTab === 'aktif') && (
           <button className="btn-download-v2" onClick={exportQueues}>
-            <Download size={18} /> Download Rekap Harian (XLSX)
+            <Download size={18} /> Download Rekap Harian (CSV)
           </button>
         )}
       </header>
@@ -759,10 +759,10 @@ export function AdminQueuesPage() {
                       const url = URL.createObjectURL(blob)
                       const a = document.createElement('a')
                       a.href = url
-                      a.download = `Rekap_Antrean_${selectedMonth}.xlsx`
+                      a.download = `Rekap_Antrean_${selectedMonth}.csv`
                       a.click()
                     }}>
-                      <Download size={16} /> Download Rekap Bulanan (XLSX)
+                      <Download size={16} /> Download Rekap Bulanan (CSV)
                     </button>
                   </div>
                 </header>
@@ -1160,7 +1160,7 @@ export function AdminMedicinesPage() {
         description="Kelola persediaan obat, penyesuaian stok fisik secara atomik, dan verifikasi rekomendasi resep dokter poliklinik."
         action={
           <button className="btn-download" onClick={exportCsv}>
-            <Download size={16} /> Download Rekap Harian (XLSX)
+            <Download size={16} /> Download Rekap Obat (CSV)
           </button>
         }
       />
@@ -1576,15 +1576,15 @@ export function AdminNotificationsPage() {
   const { data: notifications, loading, error, refresh } = useAdminData('/admin/notifications')
   const { data: users } = useAdminData('/admin/dashboard/stats', {})
   const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('Semua')
-  const [period, setPeriod] = useState('Semua')
+  const [category, setCategory] = useState('Semua Kategori')
+  const [period, setPeriod] = useState('Semua Periode')
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ category: 'Informasi Klinik', title: '', message: '', target_role: 'all' })
 
   const totalUsers = (users?.stats?.total_patients || 0) + (users?.stats?.active_doctors || 0)
 
   const filtered = notifications.filter((item) => {
-    const matchCategory = category === 'Semua' || item.category === category
+    const matchCategory = category === 'Semua Kategori' || item.category === category
     const matchSearch = `${item.title} ${item.message}`.toLowerCase().includes(search.toLowerCase())
     
     let matchPeriod = true

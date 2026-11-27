@@ -300,4 +300,49 @@ class CriticalBugFixesTest extends TestCase
             'status' => 'Menunggu',
         ]);
     }
+
+    public function test_admin_can_only_call_waiting_queues(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $patientUser = User::factory()->create(['role' => 'patient', 'is_active' => true]);
+        $patient = PatientProfile::create([
+            'user_id' => $patientUser->id,
+            'identifier_number' => '23000333',
+            'civitas_type' => 'mahasiswa',
+        ]);
+        $doctorUser = User::factory()->create(['role' => 'doctor', 'is_active' => true]);
+        $doctor = DoctorProfile::create([
+            'user_id' => $doctorUser->id,
+            'sip_number' => 'SIP-QUEUE-003',
+        ]);
+
+        $queue = Queue::create([
+            'queue_number' => 'A-001',
+            'patient_profile_id' => $patient->id,
+            'doctor_profile_id' => $doctor->id,
+            'visit_date' => Carbon::today()->toDateString(),
+            'status' => 'Menunggu',
+        ]);
+
+        // Antrean Menunggu boleh dipanggil -> berubah menjadi Diperiksa
+        $this->actingAs($admin)->postJson("/api/admin/queues/{$queue->id}/call")
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.status', 'Diperiksa');
+
+        $this->assertDatabaseHas('antrean', [
+            'id' => $queue->id,
+            'status' => 'Diperiksa',
+        ]);
+
+        // Status bukan Menunggu -> ditolak 422 dan tidak berubah
+        $this->actingAs($admin)->postJson("/api/admin/queues/{$queue->id}/call")
+            ->assertUnprocessable()
+            ->assertJsonPath('success', false);
+
+        $this->assertDatabaseHas('antrean', [
+            'id' => $queue->id,
+            'status' => 'Diperiksa',
+        ]);
+    }
 }

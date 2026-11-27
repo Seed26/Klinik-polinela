@@ -187,7 +187,7 @@ export default function LoginPage() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
             <button
               type="button"
-              onClick={() => fillCredentials('adminklinik@polinela.ac.id', 'klinik123')}
+              onClick={() => fillCredentials('admin.demo@example.test', 'change-me-local')}
               style={{
                 textAlign: 'left',
                 padding: '8px',
@@ -200,12 +200,12 @@ export default function LoginPage() {
               <div style={{ fontWeight: 600, color: '#0060a9', display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <Shield size={13} /> Admin
               </div>
-              <div style={{ fontSize: '10px', color: '#718096', marginTop: '2px' }}>adminklinik@polinela.ac.id</div>
+              <div style={{ fontSize: '10px', color: '#718096', marginTop: '2px' }}>admin.demo@example.test</div>
             </button>
 
             <button
               type="button"
-              onClick={() => fillCredentials('dr.dian@polinela.ac.id', 'Dokter123!')}
+              onClick={() => fillCredentials('doctor.demo@example.test', 'change-me-local')}
               style={{
                 textAlign: 'left',
                 padding: '8px',
@@ -218,7 +218,7 @@ export default function LoginPage() {
               <div style={{ fontWeight: 600, color: '#2b6cb0', display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <Stethoscope size={13} /> Dokter
               </div>
-              <div style={{ fontSize: '10px', color: '#718096', marginTop: '2px' }}>dr.dian@polinela.ac.id</div>
+              <div style={{ fontSize: '10px', color: '#718096', marginTop: '2px' }}>doctor.demo@example.test</div>
             </button>
           </div>
         </div>

@@ -119,19 +119,22 @@ class AdminAccessAndCrudTest extends TestCase
 
         $response = $this->actingAs($this->admin)->postJson('/api/admin/notifications', [
             'title' => 'Pengumuman Jadwal Libur',
+            'category' => 'Pengumuman',
             'message' => 'Layanan klinik libur pada hari libur nasional.',
             'target_role' => 'all',
         ]);
 
         $response->assertCreated()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('data.title', 'Pengumuman Jadwal Libur');
+            ->assertJsonPath('data.title', 'Pengumuman Jadwal Libur')
+            ->assertJsonPath('data.category', 'Pengumuman');
 
         $notifId = $response->json('data.id');
 
         $this->assertDatabaseHas('notifikasi', [
             'id' => $notifId,
             'title' => 'Pengumuman Jadwal Libur',
+            'category' => 'Pengumuman',
             'target_role' => 'all',
         ]);
 
@@ -149,6 +152,46 @@ class AdminAccessAndCrudTest extends TestCase
         $this->actingAs($this->admin)->getJson('/api/admin/notifications')
             ->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonCount(1, 'data');
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.category', 'Pengumuman');
+    }
+
+    public function test_notification_category_defaults_and_rejects_unknown_values(): void
+    {
+        // Kategori dihilangkan -> default untuk kompatibilitas data/klient lama
+        $this->actingAs($this->admin)->postJson('/api/admin/notifications', [
+            'title' => 'Notifikasi Tanpa Kategori',
+            'message' => 'Isi pesan default.',
+            'target_role' => 'all',
+        ])->assertCreated()
+            ->assertJsonPath('data.category', 'Informasi Klinik');
+
+        $this->assertDatabaseHas('notifikasi', [
+            'title' => 'Notifikasi Tanpa Kategori',
+            'category' => 'Informasi Klinik',
+        ]);
+
+        // Kategori dikenal -> tersimpan apa adanya
+        $this->actingAs($this->admin)->postJson('/api/admin/notifications', [
+            'title' => 'Perubahan Jadwal Dokter',
+            'category' => 'Jadwal Dokter Berubah',
+            'message' => 'Jadwal praktik dokter berubah.',
+            'target_role' => 'doctor',
+        ])->assertCreated()
+            ->assertJsonPath('data.category', 'Jadwal Dokter Berubah');
+
+        $this->assertDatabaseHas('notifikasi', [
+            'title' => 'Perubahan Jadwal Dokter',
+            'category' => 'Jadwal Dokter Berubah',
+        ]);
+
+        // Kategori tidak dikenal -> ditolak
+        $this->actingAs($this->admin)->postJson('/api/admin/notifications', [
+            'title' => 'Kategori Tidak Valid',
+            'category' => 'Kategori Acak',
+            'message' => 'Isi pesan.',
+            'target_role' => 'all',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('category');
     }
 }

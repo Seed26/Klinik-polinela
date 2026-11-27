@@ -16,6 +16,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
@@ -204,11 +205,29 @@ class AdminController extends Controller
      */
     public function callQueue($id)
     {
-        $queue = Queue::with(['patientProfile.user', 'doctorProfile.user'])->findOrFail($id);
+        $result = DB::transaction(function () use ($id) {
+            $queue = Queue::with(['patientProfile.user', 'doctorProfile.user'])
+                ->whereKey($id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($queue->status === 'Menunggu') {
+            if ($queue->status !== 'Menunggu') {
+                return ['queue' => $queue, 'called' => false];
+            }
+
             $queue->status = 'Diperiksa';
             $queue->save();
+
+            return ['queue' => $queue, 'called' => true];
+        });
+
+        $queue = $result['queue'];
+
+        if (! $result['called']) {
+            return response()->json([
+                'success' => false,
+                'message' => "Antrean {$queue->queue_number} berstatus {$queue->status} dan tidak dapat dipanggil. Hanya antrean berstatus Menunggu yang dapat diproses.",
+            ], 422);
         }
 
         $patientName = $queue->patientProfile?->user?->name ?? 'Pasien';
@@ -626,6 +645,7 @@ class AdminController extends Controller
     {
         $request->validate([
             'title' => 'required|string|max:255',
+            'category' => ['nullable', 'string', Rule::in(['Jadwal Dokter Berubah', 'Informasi Klinik', 'Pengumuman'])],
             'message' => 'required|string',
             'target_role' => 'required|in:all,patient,doctor',
         ]);
@@ -633,6 +653,7 @@ class AdminController extends Controller
         $notif = Notification::create([
             'created_by_user_id' => $request->user()->id,
             'title' => $request->title,
+            'category' => $request->category ?? 'Informasi Klinik',
             'message' => $request->message,
             'target_role' => $request->target_role,
         ]);
