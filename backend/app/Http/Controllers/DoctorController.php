@@ -261,4 +261,29 @@ class DoctorController extends Controller
             'data' => $medicines,
         ]);
     }
+
+    /**
+     * Riwayat pemeriksaan dokter
+     */
+    public function getRecords(Request $request)
+    {
+        $doctorProfile = $request->user()->doctorProfile;
+
+        if (! $doctorProfile) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Profil dokter tidak ditemukan.',
+            ], 404);
+        }
+
+        $records = MedicalRecord::with(['queue.patientProfile.user', 'prescription.items.medicine', 'doctorProfile.user'])
+            ->where('doctor_profile_id', $doctorProfile->id)
+            ->orderBy('record_date', 'desc')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $records,
+        ]);
+    }
 }

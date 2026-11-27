@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\DoctorProfile;
+use App\Models\MedicalRecord;
 use App\Models\PatientProfile;
 use App\Models\Queue;
 use App\Models\User;
@@ -141,6 +142,59 @@ class DoctorWorkflowSecurityTest extends TestCase
         $this->actingAs($patientUser)
             ->postJson('/api/doctor/examinations', [])
             ->assertForbidden();
+
+        $this->actingAs($patientUser)
+            ->getJson('/api/doctor/records')
+            ->assertForbidden();
+
+        $adminUser = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+
+        $this->actingAs($adminUser)
+            ->getJson('/api/doctor/records')
+            ->assertForbidden();
+    }
+
+    public function test_doctor_can_list_only_own_medical_records(): void
+    {
+        $doctor = $this->createDoctor();
+        $otherDoctor = $this->createDoctor();
+        $patient = $this->createPatient();
+        $otherPatient = $this->createPatient();
+        $queue = $this->createQueue($patient, $doctor, 'Selesai');
+        $otherQueue = $this->createQueue($otherPatient, $otherDoctor, 'Selesai');
+
+        $ownRecord = MedicalRecord::create([
+            'queue_id' => $queue->id,
+            'patient_profile_id' => $patient->id,
+            'doctor_profile_id' => $doctor->id,
+            'record_date' => now()->toDateString(),
+            'complaint' => 'Keluhan rekam medis dokter sendiri',
+            'physical_examination' => 'Pemeriksaan fiktif',
+            'diagnosis' => 'Diagnosis fiktif',
+            'action_treatment' => 'Tindakan fiktif',
+        ]);
+
+        $otherRecord = MedicalRecord::create([
+            'queue_id' => $otherQueue->id,
+            'patient_profile_id' => $otherPatient->id,
+            'doctor_profile_id' => $otherDoctor->id,
+            'record_date' => now()->toDateString(),
+            'complaint' => 'Keluhan rekam medis dokter lain',
+            'physical_examination' => 'Pemeriksaan fiktif',
+            'diagnosis' => 'Diagnosis rahasia dokter lain',
+            'action_treatment' => 'Tindakan fiktif',
+        ]);
+
+        $response = $this->actingAs($doctor->user)->getJson('/api/doctor/records');
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $ownRecord->id)
+            ->assertJsonPath('data.0.complaint', 'Keluhan rekam medis dokter sendiri')
+            ->assertJsonPath('data.0.queue.patient_profile.user.name', $patient->user->name)
+            ->assertJsonMissingPath('data.1')
+            ->assertJsonMissing(['diagnosis' => 'Diagnosis rahasia dokter lain']);
     }
 
     public function test_insufficient_prescription_stock_rolls_back_record_and_queue_status(): void

@@ -9,6 +9,8 @@ import RoleGuard from './components/layout/RoleGuard'
 import DashboardLayout from './components/layout/DashboardLayout'
 import LoginPage from './pages/auth/LoginPage'
 import DashboardPage from './pages/common/DashboardPage'
+import DoctorQueuesPage from './pages/doctor/DoctorQueuesPage'
+import DoctorRecordsPage from './pages/doctor/DoctorRecordsPage'
 import { AdminDashboardPage, AdminMedicinesPage, AdminNotificationsPage, AdminQueuesPage, AdminSchedulesPage } from './pages/admin/AdminPages'
 import MapSection from './components/MapSection'
 import './landing.css'
@@ -218,7 +220,12 @@ export default function App() {
       </Route>
     </Route>
     <Route path="/doctor/*" element={<RoleGuard roles={['doctor']} />}>
-      <Route element={<DashboardLayout />}><Route index element={<DashboardPage />} /><Route path="*" element={<DashboardPage />} /></Route>
+      <Route element={<DashboardLayout />}>
+        <Route index element={<DashboardPage />} />
+        <Route path="queues" element={<DoctorQueuesPage />} />
+        <Route path="records" element={<DoctorRecordsPage />} />
+        <Route path="*" element={<DashboardPage />} />
+      </Route>
     </Route>
     <Route path="/patient/*" element={<Navigate to="/" replace />} />
     <Route path="*" element={<NotFoundPage />} />

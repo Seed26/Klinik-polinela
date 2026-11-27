@@ -53,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/examinations', [DoctorController::class, 'storeExamination']);
         Route::get('/patient-history/{patientId}', [DoctorController::class, 'getPatientHistory']);
         Route::get('/medicines/available', [DoctorController::class, 'getAvailableMedicines']);
+        Route::get('/records', [DoctorController::class, 'getRecords']);
     });
 
     // Patient API Routes
