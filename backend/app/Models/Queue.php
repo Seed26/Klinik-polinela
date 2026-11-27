@@ -21,6 +21,10 @@ class Queue extends Model
         'complaint',
     ];
 
+    protected $hidden = [
+        'active_slot',
+    ];
+
     public function patientProfile()
     {
         return $this->belongsTo(PatientProfile::class);

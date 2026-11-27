@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\DoctorSchedule;
 use App\Models\MedicalRecord;
 use App\Models\NotificationRecipient;
+use App\Models\PatientProfile;
 use App\Models\Queue;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PatientController extends Controller
 {
@@ -89,37 +92,71 @@ class PatientController extends Controller
         $user = $request->user();
         $patientProfile = $user->patientProfile;
 
-        // Aturan: Maksimal 1 antrean per tanggal
-        $existing = Queue::where('patient_profile_id', $patientProfile->id)
-            ->where('visit_date', $request->visit_date)
-            ->first();
-
-        if ($existing) {
+        if (! $patientProfile) {
             return response()->json([
                 'success' => false,
-                'message' => 'Anda sudah memiliki antrean aktif pada tanggal '.$request->visit_date.' (Nomor: '.$existing->queue_number.').',
+                'message' => 'Profil pasien tidak ditemukan.',
+            ], 404);
+        }
+
+        try {
+            $result = DB::transaction(function () use ($request, $patientProfile) {
+                PatientProfile::query()
+                    ->whereKey($patientProfile->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $existing = Queue::where('patient_profile_id', $patientProfile->id)
+                    ->whereDate('visit_date', $request->visit_date)
+                    ->whereNot('status', 'Dibatalkan')
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existing) {
+                    return ['existing' => $existing, 'queue' => null];
+                }
+
+                $dailyCount = Queue::whereDate('visit_date', $request->visit_date)
+                    ->lockForUpdate()
+                    ->count();
+                $queueNumber = 'A-'.str_pad((string) ($dailyCount + 1), 3, '0', STR_PAD_LEFT);
+
+                $queue = Queue::create([
+                    'queue_number' => $queueNumber,
+                    'patient_profile_id' => $patientProfile->id,
+                    'doctor_profile_id' => $request->doctor_profile_id,
+                    'visit_date' => $request->visit_date,
+                    'estimated_time' => Carbon::now()->format('H:i'),
+                    'status' => 'Menunggu',
+                    'complaint' => $request->complaint,
+                ]);
+
+                return ['existing' => null, 'queue' => $queue];
+            });
+        } catch (QueryException $exception) {
+            if ((string) ($exception->errorInfo[0] ?? $exception->getCode()) === '23000') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda sudah memiliki antrean aktif pada tanggal '.$request->visit_date.'.',
+                ], 422);
+            }
+
+            throw $exception;
+        }
+
+        if ($result['existing'] !== null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda sudah memiliki antrean aktif pada tanggal '.$request->visit_date.' (Nomor: '.$result['existing']->queue_number.').',
             ], 422);
         }
 
-        // Hitung nomor urut harian otomatis
-        $dailyCount = Queue::where('visit_date', $request->visit_date)->count();
-        $queueNumber = 'A-'.str_pad($dailyCount + 1, 3, '0', STR_PAD_LEFT);
-
-        $queue = Queue::create([
-            'queue_number' => $queueNumber,
-            'patient_profile_id' => $patientProfile->id,
-            'doctor_profile_id' => $request->doctor_profile_id,
-            'visit_date' => $request->visit_date,
-            'estimated_time' => Carbon::now()->format('H:i'),
-            'status' => 'Menunggu',
-            'complaint' => $request->complaint,
-        ]);
-
+        $queue = $result['queue'];
         $queue->load(['doctorProfile.user', 'patientProfile.user']);
 
         return response()->json([
             'success' => true,
-            'message' => 'Antrean berhasil didaftarkan! Nomor antrean Anda: '.$queueNumber,
+            'message' => 'Antrean berhasil didaftarkan! Nomor antrean Anda: '.$queue->queue_number,
             'data' => $queue,
         ], 201);
     }

@@ -4,6 +4,7 @@ import { Activity, AlertCircle, BarChart2, Bell, CalendarDays, Calendar, Camera,
 import toast from 'react-hot-toast'
 import api from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
+import { getJakartaDateParts, getJakartaDateString, getJakartaMonthString } from '../../utils/dateUtils'
 import './admin.css'
 import './schedule.css'
 import './queues-v2.css'
@@ -350,12 +351,12 @@ export function AdminDashboardPage() {
 export function AdminQueuesPage() {
   const [activeTab, setActiveTab] = useState('permintaan')
   const [activePopover, setActivePopover] = useState(null)
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(() => getJakartaDateString())
   const [status, setStatus] = useState('Semua')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [callingId, setCallingId] = useState(null)
-  const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7))
+  const [selectedMonth, setSelectedMonth] = useState(() => getJakartaMonthString())
 
   const { data, loading, error, refresh } = useAdminData('/admin/queues', [])
 
@@ -701,11 +702,12 @@ export function AdminQueuesPage() {
           ) : (() => {
             const [selectedYear, selectedMonthNum] = selectedMonth.split('-').map(Number)
             const daysInMonth = new Date(selectedYear, selectedMonthNum, 0).getDate()
-            const monthDateObj = new Date(selectedYear, selectedMonthNum - 1, 1)
-            const monthName = monthDateObj.toLocaleString('id-ID', { month: 'long', year: 'numeric' })
-            const now = new Date()
-            const isCurrentMonth = now.getFullYear() === selectedYear && (now.getMonth() + 1) === selectedMonthNum
-            const todayNum = isCurrentMonth ? now.getDate() : -1
+            const monthDateObj = new Date(Date.UTC(selectedYear, selectedMonthNum - 1, 1, 12, 0, 0))
+            const monthName = monthDateObj.toLocaleString('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })
+            const todayJakarta = getJakartaDateString()
+            const { year: jakartaYear, month: jakartaMonth, day: jakartaDay } = getJakartaDateParts()
+            const isCurrentMonth = jakartaYear === selectedYear && jakartaMonth === selectedMonthNum
+            const todayNum = isCurrentMonth ? jakartaDay : -1
 
             // Hitung data per hari dari allRows
             const dailyStats = {}
@@ -780,11 +782,12 @@ export function AdminQueuesPage() {
                         const selesaiCount = dailyStats[day]?.selesai || 0
                         const batalCount = dailyStats[day]?.dibatalkan || 0
 
+                        const barDateStr = `${selectedYear}-${String(selectedMonthNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`
                         let type = 'future'
                         if (isCurrentMonth) {
                           if (day < todayNum) type = 'past'
                           if (day === todayNum) type = 'today'
-                        } else if (new Date(selectedYear, selectedMonthNum - 1, day) < now) {
+                        } else if (barDateStr < todayJakarta) {
                           type = 'past'
                         }
 
@@ -1051,7 +1054,7 @@ export function AdminMedicinesPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `Rekap_Obat_${new Date().toISOString().slice(0, 10)}.csv`
+    link.download = `Rekap_Obat_${getJakartaDateString()}.csv`
     link.click()
   }
 
@@ -1070,7 +1073,7 @@ export function AdminMedicinesPage() {
       quantity: 1,
       notes: '',
       batch: '',
-      entry_date: new Date().toISOString().slice(0, 10),
+      entry_date: getJakartaDateString(),
       exp_date: ''
     })
     setModal('add_stock')
@@ -1078,9 +1081,25 @@ export function AdminMedicinesPage() {
 
   const saveMedicine = async (event) => {
     event.preventDefault()
+    const rawMinStock = form.min_stock_alert
+    const normalizedMinStock =
+      rawMinStock === '' || rawMinStock === null || rawMinStock === undefined
+        ? 10
+        : Number(rawMinStock)
+
+    if (!Number.isInteger(normalizedMinStock) || normalizedMinStock < 0) {
+      toast.error('Batas minimum stok harus berupa bilangan bulat 0 atau lebih.')
+      return
+    }
+
+    const payload = {
+      ...form,
+      min_stock_alert: normalizedMinStock,
+    }
+
     try {
       if (selected) {
-        await api.put(`/admin/medicines/${selected.id}`, form)
+        await api.put(`/admin/medicines/${selected.id}`, payload)
         if (stockForm.quantity > 0) {
           await api.post('/admin/medicine-transactions', {
             medicine_id: selected.id,
@@ -1090,7 +1109,7 @@ export function AdminMedicinesPage() {
           })
         }
       } else {
-        await api.post('/admin/medicines', form)
+        await api.post('/admin/medicines', payload)
       }
       setModal('')
       toast.success('Informasi obat berhasil disimpan.')
@@ -1219,7 +1238,7 @@ export function AdminMedicinesPage() {
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: '#64748b' }}>
                       <span>Batas Min: {item.min_stock_alert} {item.form}</span>
-                      <span>EXP: {item.updated_at ? new Date(item.updated_at).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' }) : 'Des 2026'}</span>
+                      <span>EXP: {item.updated_at ? new Date(item.updated_at).toLocaleDateString('id-ID', { month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }) : 'Des 2026'}</span>
                     </div>
                   </div>
                 </div>
@@ -1533,7 +1552,7 @@ export function AdminMedicinesPage() {
                         <span style={{ color: '#059669' }}>+{tx.quantity}</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: '11px' }}>
-                        <span>{new Date(tx.created_at).toLocaleString('id-ID')}</span>
+                        <span>{new Date(tx.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</span>
                         <span>Stok: {tx.stock_before} → {tx.stock_after}</span>
                       </div>
                       {tx.notes && <div style={{ color: '#94a3b8', fontSize: '10px', marginTop: '4px' }}>{tx.notes}</div>}
@@ -1737,7 +1756,7 @@ export function AdminNotificationsPage() {
                   <article key={item.id} style={{ marginBottom: '12px', padding: '14px', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#fff' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                       <span style={{ padding: '4px 8px', fontSize: '10px', fontWeight: 600, borderRadius: '12px', background: '#dbeafe', color: '#1e40af', textTransform: 'uppercase' }}>{item.category || 'Informasi'}</span>
-                      <time style={{ fontSize: '11px', color: '#64748b', marginLeft: 'auto' }}>{new Date(item.created_at).toLocaleString('id-ID')}</time>
+                      <time style={{ fontSize: '11px', color: '#64748b', marginLeft: 'auto' }}>{new Date(item.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</time>
                     </div>
                     <h3 style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '6px' }}>{item.title}</h3>
                     <p style={{ fontSize: '12px', color: '#475569' }}>{item.message}</p>

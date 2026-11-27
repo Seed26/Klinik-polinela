@@ -25,7 +25,7 @@ export default function DashboardPage() {
   const stats = payload?.stats || {}
 
   return <section>
-    <div className="page-heading-row"><div><span className="eyebrow">RINGKASAN LAYANAN</span><h1>Selamat datang, {user?.name?.split(' ')[0] || 'Pengguna'}</h1><p>Berikut ringkasan aktivitas layanan Klinik Polinela.</p></div><div className="date-chip"><CalendarDays size={16} />{new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(new Date())}</div></div>
+    <div className="page-heading-row"><div><span className="eyebrow">RINGKASAN LAYANAN</span><h1>Selamat datang, {user?.name?.split(' ')[0] || 'Pengguna'}</h1><p>Berikut ringkasan aktivitas layanan Klinik Polinela.</p></div><div className="date-chip"><CalendarDays size={16} />{new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'Asia/Jakarta' }).format(new Date())}</div></div>
     {error && <div className="alert-banner">{error}</div>}
     {loading ? <div className="loading-panel">Memuat ringkasan…</div> : <>
       <div className="welcome-strip"><div><span className="welcome-kicker">PORTAL {roleLabel?.toUpperCase()}</span><h2>{user?.role === 'patient' ? 'Layanan kesehatan Anda dalam satu tempat.' : 'Informasi klinik terkini.'}</h2><p>{user?.role === 'patient' ? 'Pantau antrean dan akses informasi klinik dengan mudah.' : 'Kelola pelayanan klinik dengan data yang terhubung.'}</p></div><div className="welcome-decoration"><Activity size={42} /></div></div>

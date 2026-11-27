@@ -12,6 +12,7 @@ use App\Models\PatientProfile;
 use App\Models\Queue;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -114,27 +115,41 @@ class AdminController extends Controller
             'complaint' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $queue = DB::transaction(function () use ($validated) {
-            $alreadyRegistered = Queue::where('patient_profile_id', $validated['patient_profile_id'])
-                ->whereDate('visit_date', $validated['visit_date'])
-                ->whereNot('status', 'Dibatalkan')
-                ->exists();
+        try {
+            $queue = DB::transaction(function () use ($validated) {
+                PatientProfile::query()
+                    ->whereKey($validated['patient_profile_id'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            if ($alreadyRegistered) {
-                return null;
+                $alreadyRegistered = Queue::where('patient_profile_id', $validated['patient_profile_id'])
+                    ->whereDate('visit_date', $validated['visit_date'])
+                    ->whereNot('status', 'Dibatalkan')
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($alreadyRegistered) {
+                    return null;
+                }
+
+                $lastQueue = Queue::whereDate('visit_date', $validated['visit_date'])
+                    ->lockForUpdate()
+                    ->count();
+
+                return Queue::create([
+                    ...$validated,
+                    'queue_number' => 'A-'.str_pad((string) ($lastQueue + 1), 3, '0', STR_PAD_LEFT),
+                    'estimated_time' => Carbon::now()->format('H:i:s'),
+                    'status' => 'Menunggu',
+                ]);
+            });
+        } catch (QueryException $exception) {
+            if ($this->isUniqueConstraintViolation($exception)) {
+                $queue = null;
+            } else {
+                throw $exception;
             }
-
-            $lastQueue = Queue::whereDate('visit_date', $validated['visit_date'])
-                ->lockForUpdate()
-                ->count();
-
-            return Queue::create([
-                ...$validated,
-                'queue_number' => 'A-'.str_pad((string) ($lastQueue + 1), 3, '0', STR_PAD_LEFT),
-                'estimated_time' => Carbon::now()->format('H:i:s'),
-                'status' => 'Menunggu',
-            ]);
-        });
+        }
 
         if ($queue === null) {
             return response()->json([
@@ -162,8 +177,20 @@ class AdminController extends Controller
         ]);
 
         $queue = Queue::findOrFail($id);
-        $queue->status = $request->status;
-        $queue->save();
+
+        try {
+            $queue->status = $request->status;
+            $queue->save();
+        } catch (QueryException $exception) {
+            if ($this->isUniqueConstraintViolation($exception)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pasien sudah memiliki antrean aktif lain pada tanggal tersebut.',
+                ], 422);
+            }
+
+            throw $exception;
+        }
 
         return response()->json([
             'success' => true,
@@ -264,12 +291,14 @@ class AdminController extends Controller
             'category' => 'required|string|max:100',
             'form' => 'required|string|max:50',
             'stock' => 'required|integer|min:0',
-            'min_stock_alert' => 'nullable|integer|min:1',
+            'min_stock_alert' => 'nullable|integer|min:0',
             'description' => 'nullable|string',
             'dosage' => 'nullable|string',
             'side_effects' => 'nullable|string',
             'image_url' => 'nullable|string',
         ]);
+
+        $validated['min_stock_alert'] = $validated['min_stock_alert'] ?? 10;
 
         $medicine = Medicine::create($validated);
 
@@ -292,12 +321,14 @@ class AdminController extends Controller
             'category' => 'required|string|max:100',
             'form' => 'required|string|max:50',
             'stock' => 'required|integer|min:0',
-            'min_stock_alert' => 'nullable|integer|min:1',
+            'min_stock_alert' => 'nullable|integer|min:0',
             'description' => 'nullable|string',
             'dosage' => 'nullable|string',
             'side_effects' => 'nullable|string',
             'image_url' => 'nullable|string',
         ]);
+
+        $validated['min_stock_alert'] = $validated['min_stock_alert'] ?? $medicine->min_stock_alert ?? 10;
 
         $medicine->update($validated);
 
@@ -419,22 +450,24 @@ class AdminController extends Controller
             'bio' => 'nullable|string',
         ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => strtolower($request->email),
-            'password' => \Hash::make($request->password),
-            'role' => 'doctor',
-            'phone' => $request->phone ?? '',
-            'is_active' => true,
-        ]);
+        $doctorProfile = DB::transaction(function () use ($request) {
+            $user = User::create([
+                'name' => $request->name,
+                'email' => strtolower($request->email),
+                'password' => \Hash::make($request->password),
+                'role' => 'doctor',
+                'phone' => $request->phone ?? '',
+                'is_active' => true,
+            ]);
 
-        $doctorProfile = DoctorProfile::create([
-            'user_id' => $user->id,
-            'sip_number' => $request->sip_number,
-            'specialization' => $request->specialization,
-            'clinic_type' => $request->clinic_type,
-            'bio' => $request->bio,
-        ]);
+            return DoctorProfile::create([
+                'user_id' => $user->id,
+                'sip_number' => $request->sip_number,
+                'specialization' => $request->specialization,
+                'clinic_type' => $request->clinic_type,
+                'bio' => $request->bio,
+            ]);
+        });
 
         $doctorProfile->load('user');
 
@@ -624,5 +657,10 @@ class AdminController extends Controller
             'message' => 'Notifikasi siaran berhasil dikirim.',
             'data' => $notif,
         ], 201);
+    }
+
+    private function isUniqueConstraintViolation(QueryException $exception): bool
+    {
+        return (string) ($exception->errorInfo[0] ?? $exception->getCode()) === '23000';
     }
 }

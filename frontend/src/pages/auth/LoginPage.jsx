@@ -132,7 +132,7 @@ export default function LoginPage() {
               autoComplete="username"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="Contoh: adminklinik@polinela.ac.id atau dr.dian@polinela.ac.id"
+              placeholder="Masukkan email atau identitas akun"
               required
             />
           </div>
