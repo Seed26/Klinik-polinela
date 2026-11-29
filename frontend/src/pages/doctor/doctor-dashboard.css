@@ -1,0 +1,484 @@
+/* Dashboard Awal Dokter — mengikutsertakan kartu sambutan, statistik,
+   jadwal, dan daftar antrean sesuai screenshot referensi. */
+
+.doctor-dash {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.doctor-dash-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 20px;
+  align-items: stretch;
+}
+
+/* ---------- Kartu sambutan ---------- */
+.doctor-welcome-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 220px;
+  padding: 28px 32px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0A589C 0%, #08467D 55%, #063A6B 100%);
+  color: #FFFFFF;
+  box-shadow: 0 10px 24px rgba(10, 88, 156, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+}
+
+.doctor-welcome-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.doctor-welcome-card h1 {
+  position: relative;
+  z-index: 1;
+  margin: 2px 0 0;
+  font-size: clamp(21px, 2.2vw, 28px);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.doctor-welcome-card p {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  max-width: 560px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.doctor-welcome-actions {
+  position: relative;
+  z-index: 1;
+  margin-top: 8px;
+}
+
+.doctor-welcome-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 42px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #0A589C;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.doctor-welcome-btn:hover,
+.doctor-welcome-btn:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  outline: none;
+}
+
+.doctor-welcome-decor {
+  position: absolute;
+  right: -30px;
+  bottom: -70px;
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  border: 26px solid rgba(255, 255, 255, 0.07);
+  pointer-events: none;
+}
+
+/* ---------- Statistik ---------- */
+.doctor-dash-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.doctor-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.doctor-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #D6E6F5;
+  border-radius: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(10, 88, 156, 0.04);
+}
+
+.doctor-stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.doctor-stat-icon.waiting { background: #FFF4E5; color: #B45309; }
+.doctor-stat-icon.done { background: #E7F8F0; color: #0F8A5F; }
+
+.doctor-stat-card strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #17324D;
+}
+
+.doctor-stat-card small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #64748B;
+}
+
+/* ---------- Jadwal ---------- */
+.doctor-schedule-card {
+  flex: 1;
+  padding: 16px 18px;
+  border: 1px solid #D6E6F5;
+  border-radius: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(10, 88, 156, 0.04);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.doctor-schedule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.doctor-schedule-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: #64748B;
+}
+
+.doctor-duty-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #64748B;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.doctor-duty-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #94A3B8;
+}
+
+.doctor-duty-badge.is-active { background: #E7F8F0; color: #0F8A5F; }
+.doctor-duty-badge.is-active i { background: #10B981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16); }
+
+.doctor-schedule-time {
+  font-size: 22px;
+  font-weight: 800;
+  color: #17324D;
+  letter-spacing: -0.02em;
+}
+
+.doctor-schedule-meta {
+  margin: 0;
+  font-size: 11px;
+  color: #64748B;
+}
+
+/* ---------- Judul bagian ---------- */
+.doctor-section-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #0A589C;
+}
+
+.doctor-section-title h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #17324D;
+}
+
+.doctor-section-count {
+  margin-left: auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #EFF6FF;
+  color: #0A589C;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ---------- Kartu antrean ---------- */
+.doctor-queue-card {
+  border: 2px solid #0A78D2;
+  border-radius: 16px;
+  background: #FFFFFF;
+  padding: 22px 24px 18px;
+  box-shadow: 0 6px 18px rgba(10, 88, 156, 0.06);
+}
+
+.doctor-queue-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.doctor-queue-card-head h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #17324D;
+}
+
+.doctor-queue-card-head p {
+  margin: 0;
+  font-size: 12px;
+  color: #64748B;
+}
+
+.doctor-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid #D6E6F5;
+  border-radius: 9px;
+  background: #FFFFFF;
+  color: #0A589C;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.doctor-refresh-btn:hover,
+.doctor-refresh-btn:focus-visible { background: #F4F9FD; outline: none; }
+.doctor-refresh-btn:disabled { opacity: 0.6; cursor: default; }
+
+.is-spinning { animation: doctor-spin 1s linear infinite; }
+@keyframes doctor-spin { to { transform: rotate(360deg); } }
+
+.doctor-search {
+  display: block;
+  position: relative;
+  margin: 18px 0 16px;
+}
+
+.doctor-search svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94A3B8;
+  pointer-events: none;
+}
+
+.doctor-search input {
+  width: 100%;
+  height: 46px;
+  padding: 0 16px 0 42px;
+  border: 1px solid #D6E6F5;
+  border-radius: 11px;
+  background: #F9FCFF;
+  color: #17324D;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.doctor-search input::placeholder { color: #94A3B8; }
+
+.doctor-search input:focus {
+  border-color: #0A78D2;
+  box-shadow: 0 0 0 3px rgba(10, 120, 210, 0.12);
+  background: #FFFFFF;
+}
+
+.doctor-alert {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #FFF5F5;
+  border: 1px solid #FECACA;
+  color: #B91C1C;
+  font-size: 12px;
+}
+
+.doctor-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.doctor-queue-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.doctor-queue-table th {
+  padding: 12px 14px;
+  background: #F8FAFC;
+  border-bottom: 1px solid #E2E8F0;
+  color: #64748B;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.doctor-queue-table td {
+  padding: 14px;
+  border-bottom: 1px solid #EEF2F7;
+  font-size: 13px;
+  color: #334155;
+  vertical-align: middle;
+}
+
+.doctor-queue-table tbody tr:last-child td { border-bottom: none; }
+
+.doctor-empty-cell {
+  text-align: center;
+  padding: 34px 14px !important;
+  color: #64748B;
+  font-size: 13px;
+}
+
+.doctor-queue-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 66px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #EFF6FF;
+  color: #0A589C;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.doctor-patient-cell { display: flex; flex-direction: column; gap: 3px; }
+.doctor-patient-cell strong { font-size: 13px; font-weight: 700; color: #17324D; }
+.doctor-patient-cell small { font-size: 11px; color: #64748B; }
+
+.doctor-category { font-size: 12px; color: #475569; }
+
+.doctor-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.doctor-status-pill::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.doctor-status-pill.waiting { background: #FFF4E5; color: #B45309; }
+.doctor-status-pill.waiting::before { background: #F59E0B; }
+.doctor-status-pill.process { background: #EFF6FF; color: #0A589C; }
+.doctor-status-pill.process::before { background: #0A78D2; }
+.doctor-status-pill.done { background: #E7F8F0; color: #0F8A5F; }
+.doctor-status-pill.done::before { background: #10B981; }
+
+.doctor-queue-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #EEF2F7;
+}
+
+.doctor-queue-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #94A3B8;
+}
+
+.doctor-queue-footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: transparent;
+  color: #0A589C;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.doctor-queue-footer button:hover,
+.doctor-queue-footer button:focus-visible { text-decoration: underline; outline: none; }
+
+/* ---------- Responsivitas ---------- */
+@media (max-width: 1100px) {
+  .doctor-dash-top { grid-template-columns: minmax(0, 1fr) 290px; }
+}
+
+@media (max-width: 900px) {
+  .doctor-dash-top { grid-template-columns: 1fr; }
+  .doctor-dash-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .doctor-schedule-card { min-height: 150px; }
+}
+
+@media (max-width: 640px) {
+  .doctor-welcome-card { padding: 24px 20px; min-height: 200px; }
+  .doctor-dash-side { grid-template-columns: 1fr; }
+  .doctor-queue-card { padding: 18px 14px 14px; border-width: 1px; }
+  .doctor-queue-card-head { flex-direction: column; }
+  .doctor-queue-footer { flex-direction: column; align-items: flex-start; }
+  .doctor-queue-table th, .doctor-queue-table td { padding: 11px 10px; }
+}

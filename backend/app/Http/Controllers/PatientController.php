@@ -127,7 +127,7 @@ class PatientController extends Controller
                     'doctor_profile_id' => $request->doctor_profile_id,
                     'visit_date' => $request->visit_date,
                     'estimated_time' => Carbon::now()->format('H:i'),
-                    'status' => 'Menunggu',
+                    'status' => 'Menunggu Konfirmasi',
                     'complaint' => $request->complaint,
                 ]);
 
@@ -171,7 +171,7 @@ class PatientController extends Controller
 
         $queue = Queue::where('patient_profile_id', $patientProfile->id)->findOrFail($id);
 
-        if ($queue->status !== 'Menunggu') {
+        if (! in_array($queue->status, ['Menunggu Konfirmasi', 'Menunggu'], true)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Antrean yang sedang diperiksa atau sudah selesai tidak dapat dibatalkan.',

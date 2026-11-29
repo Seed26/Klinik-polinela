@@ -4,11 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\MedicalRecord;
 use App\Models\Medicine;
-use App\Models\MedicineTransaction;
+use App\Models\NotificationRecipient;
 use App\Models\Prescription;
 use App\Models\PrescriptionItem;
 use App\Models\Queue;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -35,6 +36,7 @@ class DoctorController extends Controller
         $queues = Queue::with('patientProfile.user')
             ->where('doctor_profile_id', $doctorProfile->id)
             ->where('visit_date', $today)
+            ->whereIn('status', ['Menunggu', 'Diperiksa', 'Selesai'])
             ->orderBy('created_at', 'asc')
             ->get();
 
@@ -104,7 +106,7 @@ class DoctorController extends Controller
             'body_weight' => 'nullable|string',
             'physical_examination' => 'required|string',
             'diagnosis' => 'required|string',
-            'action_treatment' => 'required|string',
+            'action_treatment' => 'nullable|string',
             'follow_up_notes' => 'nullable|string',
             'prescription_items' => 'nullable|array',
             'prescription_items.*.medicine_id' => 'required_with:prescription_items|integer|distinct|exists:obat,id',
@@ -145,61 +147,32 @@ class DoctorController extends Controller
                 'body_weight' => $request->body_weight,
                 'physical_examination' => $request->physical_examination,
                 'diagnosis' => $request->diagnosis,
-                'action_treatment' => $request->action_treatment,
+                'action_treatment' => $validated['action_treatment'] ?? '',
                 'follow_up_notes' => $request->follow_up_notes,
             ]);
 
-            // 2. Jika ada peresepan obat
+            // 2. Resep hanya disimpan sebagai bagian dari rekam medis.
+            // Pengurangan stok dan mutasi obat dilakukan Admin saat antrean diselesaikan.
             if (! empty($validated['prescription_items'])) {
                 $code = 'RX-'.Carbon::now()->format('Ymd').'-'.str_pad($record->id, 3, '0', STR_PAD_LEFT);
 
                 $prescription = Prescription::create([
                     'prescription_code' => $code,
                     'medical_record_id' => $record->id,
-                    'status' => 'Selesai',
-                    'dispensed_at' => Carbon::now(),
                 ]);
 
                 foreach ($validated['prescription_items'] as $item) {
-                    $medicine = Medicine::lockForUpdate()->findOrFail($item['medicine_id']);
-
-                    // Validasi stok cukup
-                    if ($medicine->stock < $item['quantity']) {
-                        throw ValidationException::withMessages([
-                            'prescription_items' => ["Stok {$medicine->name} tidak mencukupi (tersedia: {$medicine->stock}, diminta: {$item['quantity']})."],
-                        ]);
-                    }
-
-                    // Potong stok
-                    $stockBefore = $medicine->stock;
-                    $medicine->stock -= $item['quantity'];
-                    $medicine->save();
-
-                    // Simpan item resep
                     PrescriptionItem::create([
                         'prescription_id' => $prescription->id,
-                        'medicine_id' => $medicine->id,
+                        'medicine_id' => $item['medicine_id'],
                         'quantity' => $item['quantity'],
                         'dosage_instructions' => $item['dosage_instructions'],
-                    ]);
-
-                    // Catat mutasi stok farmasi
-                    MedicineTransaction::create([
-                        'medicine_id' => $medicine->id,
-                        'type' => 'keluar',
-                        'quantity' => $item['quantity'],
-                        'stock_before' => $stockBefore,
-                        'stock_after' => $medicine->stock,
-                        'reference_type' => 'resep_dokter',
-                        'reference_id' => $code,
-                        'notes' => 'Pengeluaran obat untuk rekam medis pasien',
                     ]);
                 }
             }
 
-            // 3. Update status antrean menjadi 'Selesai'
-            $lockedQueue->status = 'Selesai';
-            $lockedQueue->save();
+            // Antrean tetap berstatus 'Diperiksa' sampai Admin menyelesaikan
+            // proses pemberian obat melalui endpoint penyelesaian antrean.
 
             $record->load(['prescription.items.medicine', 'patientProfile.user']);
 
@@ -238,6 +211,7 @@ class DoctorController extends Controller
 
         $records = MedicalRecord::with(['doctorProfile.user', 'prescription.items.medicine'])
             ->where('patient_profile_id', $patientId)
+            ->where('doctor_profile_id', $doctorProfile->id)
             ->orderBy('record_date', 'desc')
             ->get();
 
@@ -284,6 +258,48 @@ class DoctorController extends Controller
         return response()->json([
             'success' => true,
             'data' => $records,
+        ]);
+    }
+
+    /**
+     * Daftar notifikasi yang ditujukan kepada dokter yang sedang login.
+     * Baris yang dikembalikan adalah baris penerima milik akun tersebut.
+     */
+    public function getNotifications(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $notifications = NotificationRecipient::with('notification')
+            ->where('user_id', $user->id)
+            ->latest()
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $notifications,
+            'unread_count' => $notifications->where('is_read', false)->count(),
+        ]);
+    }
+
+    /**
+     * Tandai satu notifikasi dokter sebagai sudah dibaca.
+     * Hanya baris penerima milik akun yang sedang login yang dapat diubah.
+     */
+    public function markNotificationAsRead(Request $request, int $id): JsonResponse
+    {
+        $user = $request->user();
+
+        $recipient = NotificationRecipient::where('user_id', $user->id)
+            ->where('id', $id)
+            ->firstOrFail();
+
+        $recipient->is_read = true;
+        $recipient->read_at = Carbon::now();
+        $recipient->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Notifikasi ditandai telah dibaca.',
         ]);
     }
 }

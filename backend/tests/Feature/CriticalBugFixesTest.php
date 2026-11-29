@@ -239,7 +239,7 @@ class CriticalBugFixesTest extends TestCase
         ]);
         $second->assertCreated()
             ->assertJsonPath('data.queue_number', 'A-002')
-            ->assertJsonPath('data.status', 'Menunggu');
+            ->assertJsonPath('data.status', 'Menunggu Konfirmasi');
 
         // 5. Mengubah status antrean lama ('Dibatalkan') kembali menjadi 'Menunggu' harus ditolak 422 karena ada antrean aktif
         $this->actingAs($admin)->patchJson("/api/admin/queues/{$firstId}/status", [
@@ -297,7 +297,7 @@ class CriticalBugFixesTest extends TestCase
         $this->assertDatabaseHas('antrean', [
             'id' => $second->json('data.id'),
             'queue_number' => 'A-002',
-            'status' => 'Menunggu',
+            'status' => 'Menunggu Konfirmasi',
         ]);
     }
 

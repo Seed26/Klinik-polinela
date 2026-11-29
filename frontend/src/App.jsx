@@ -6,11 +6,13 @@ import heroIllustration from './assets/polinela-smartphone-mockup.png'
 import api from './services/api'
 import { useAuth } from './context/AuthContext'
 import RoleGuard from './components/layout/RoleGuard'
-import DashboardLayout from './components/layout/DashboardLayout'
+import AdminLayout from './components/layout/AdminLayout'
+import DoctorLayout from './components/layout/DoctorLayout'
 import LoginPage from './pages/auth/LoginPage'
-import DashboardPage from './pages/common/DashboardPage'
-import DoctorQueuesPage from './pages/doctor/DoctorQueuesPage'
-import DoctorRecordsPage from './pages/doctor/DoctorRecordsPage'
+import DoctorDashboardPage from './pages/doctor/DoctorDashboardPage'
+import DoctorAnamnesisPage from './pages/doctor/DoctorAnamnesisPage'
+import DoctorProfilePage from './pages/doctor/DoctorProfilePage'
+import DoctorNotificationsPage from './pages/doctor/DoctorNotificationsPage'
 import { AdminDashboardPage, AdminMedicinesPage, AdminNotificationsPage, AdminQueuesPage, AdminSchedulesPage } from './pages/admin/AdminPages'
 import MapSection from './components/MapSection'
 import './landing.css'
@@ -47,6 +49,7 @@ function LandingPage() {
   const [publicQueues, setPublicQueues] = useState([])
   const [queueSummary, setQueueSummary] = useState({ currently_served: null, waiting_count: 0 })
   const [queueState, setQueueState] = useState('loading')
+  const [queueRetryToken, setQueueRetryToken] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
   const landingRef = useRef(null)
   const isStaff = user?.role === 'admin' || user?.role === 'doctor'
@@ -84,7 +87,7 @@ function LandingPage() {
           }
         })
         .catch(() => {
-          if (active && queueState === 'loading') {
+          if (active) {
             setQueueState('unavailable')
           }
         })
@@ -96,7 +99,7 @@ function LandingPage() {
       active = false
       clearInterval(timer)
     }
-  }, [queueState])
+  }, [queueRetryToken])
 
   useEffect(() => {
     const root = landingRef.current
@@ -117,7 +120,6 @@ function LandingPage() {
   }, [])
 
   const closeMenu = () => setMenuOpen(false)
-  const loginHref = '/login'
   const handleLandingNavigation = (event) => {
     const link = event.target.closest('a[href^="#"]')
     if (!link) return
@@ -142,13 +144,8 @@ function LandingPage() {
       </Link>
       <button className="landing-menu-toggle" type="button" aria-label={menuOpen ? 'Tutup navigasi' : 'Buka navigasi'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={22} /> : <Menu size={22} />}</button>
       <nav aria-label="Navigasi utama" className={`landing-nav${menuOpen ? ' is-open' : ''}`}>
-        <a href="#beranda" onClick={closeMenu}>Beranda</a><a href="#tentang" onClick={closeMenu}>Tentang Klinik</a><a href="#layanan" onClick={closeMenu}>Layanan</a><a href="#jadwal" onClick={closeMenu}>Jadwal Dokter</a><a href="#informasi" onClick={closeMenu}>Informasi</a><a href="#antrean" onClick={closeMenu}>Lihat Antrean</a>
+        <a href="#beranda" onClick={closeMenu}>Beranda</a><a href="#tentang" onClick={closeMenu}>Tentang Klinik</a><a href="#layanan" onClick={closeMenu}>Layanan</a><a href="#jadwal" onClick={closeMenu}>Jadwal Dokter</a><a href="#antrean" onClick={closeMenu}>Lihat Antrean</a>
       </nav>
-      <div className="landing-actions">
-        <a className="landing-login landing-login-primary" href="#antrean">
-          Lihat Antrean <ArrowRight size={16} />
-        </a>
-      </div>
     </header>
 
     <section className="landing-hero" id="beranda">
@@ -173,7 +170,7 @@ function LandingPage() {
 
     <section className="landing-queue-banner" id="informasi"><div className="landing-queue-mark"><img src={clinicLogo} alt="" /></div><div className="landing-queue-copy"><span className="landing-eyebrow">AKSES INFORMASI KLINIK</span><h2>Lebih Mudah Mengakses Layanan Kesehatan</h2><p>Lihat informasi layanan dan jadwal Klinik Polinela dengan lebih praktis.</p></div><a className="landing-cta landing-cta-light" href="#antrean">Lihat Antrean <ArrowRight size={17} /></a><div className="landing-queue-decoration" aria-hidden="true"><HeartPulse /><span /><span /></div></section>
 
-    <section className="landing-section landing-queue-info" id="antrean"><div className="landing-section-heading"><div><span className="landing-eyebrow">INFORMASI PUBLIK</span><h2>Informasi Antrean Klinik</h2><p>Pantau informasi antrean pelayanan Klinik Polinela dengan lebih mudah dan praktis.</p></div></div><div className="landing-queue-demo"><div className="landing-queue-demo-heading"><div><span className="landing-queue-demo-icon"><Clock3 size={20} /></span><span><strong>Antrean Pelayanan</strong><small>{queueState === 'loaded' ? 'Informasi antrean hari ini' : 'Status informasi antrean publik'}</small></span></div><span className={`landing-queue-live-badge ${queueState === 'loaded' ? 'is-live' : ''}`}><i />{queueState === 'loading' ? 'Memuat' : queueState === 'unavailable' ? 'Tidak tersedia' : 'Data terkini'}</span></div>{queueState === 'loading' ? <div className="landing-queue-message"><Clock3 size={18} /> Memuat informasi antrean…</div> : queueState === 'unavailable' ? <div className="landing-queue-message is-error"><Info size={18} /> Informasi antrean sedang tidak dapat dimuat. Silakan coba kembali nanti.</div> : publicQueues.length === 0 ? <div className="landing-queue-message"><Info size={18} /> Belum ada antrean saat ini</div> : <><div className="landing-queue-summary"><div><small>Sedang dilayani</small><strong>{queueSummary.currently_served || '—'}</strong></div><div><small>Antrean menunggu</small><strong>{queueSummary.waiting_count}</strong></div></div><div className="landing-demo-table-wrap"><table className="landing-demo-table"><thead><tr><th>Nomor antrean</th><th>Tanggal & waktu</th><th>Jenis layanan</th><th>Status antrean</th></tr></thead><tbody>{publicQueues.map((queue) => <tr key={`${queue.queue_number}-${queue.queue_time || queue.created_at}`}><td><strong className="landing-demo-number">{queue.queue_number}</strong></td><td>{queue.visit_date}{queue.queue_time ? ` · ${queue.queue_time}` : ''}</td><td>{queue.service_type}</td><td><span className={`landing-demo-status ${queue.status === 'Diperiksa' ? 'is-called' : ''}`}><i /> {queue.status}</span></td></tr>)}</tbody></table></div><div className="landing-queue-demo-note"><Info size={16} /><span>Data antrean publik tidak menyertakan nama pasien, identitas, keluhan, atau informasi medis.</span></div></>}</div></section>
+    <section className="landing-section landing-queue-info" id="antrean"><div className="landing-section-heading"><div><span className="landing-eyebrow">INFORMASI PUBLIK</span><h2>Informasi Antrean Klinik</h2><p>Pantau informasi antrean pelayanan Klinik Polinela dengan lebih mudah dan praktis.</p></div></div><div className="landing-queue-demo"><div className="landing-queue-demo-heading"><div><span className="landing-queue-demo-icon"><Clock3 size={20} /></span><span><strong>Antrean Pelayanan</strong><small>{queueState === 'loaded' ? 'Informasi antrean hari ini' : 'Status informasi antrean publik'}</small></span></div><span className={`landing-queue-live-badge ${queueState === 'loaded' ? 'is-live' : ''}`}><i />{queueState === 'loading' ? 'Memuat' : queueState === 'unavailable' ? 'Tidak tersedia' : 'Data terkini'}</span></div>{queueState === 'loading' ? <div className="landing-queue-message"><Clock3 size={18} /> Memuat informasi antrean…</div> : queueState === 'unavailable' ? <div className="landing-queue-message is-error"><Info size={18} /><span>Informasi antrean sedang tidak dapat dimuat. Silakan coba kembali.</span><button type="button" className="landing-login landing-login-secondary" onClick={() => { setQueueState('loading'); setQueueRetryToken((token) => token + 1) }}>Coba lagi</button></div> : publicQueues.length === 0 ? <div className="landing-queue-message"><Info size={18} /> Belum ada antrean saat ini</div> : <><div className="landing-queue-summary"><div><small>Sedang dilayani</small><strong>{queueSummary.currently_served || '—'}</strong></div><div><small>Antrean menunggu</small><strong>{queueSummary.waiting_count}</strong></div></div><div className="landing-demo-table-wrap"><table className="landing-demo-table"><thead><tr><th>Nomor antrean</th><th>Tanggal & waktu</th><th>Jenis layanan</th><th>Status antrean</th></tr></thead><tbody>{publicQueues.map((queue) => <tr key={`${queue.queue_number}-${queue.queue_time || queue.created_at}`}><td><strong className="landing-demo-number">{queue.queue_number}</strong></td><td>{queue.visit_date}{queue.queue_time ? ` · ${queue.queue_time}` : ''}</td><td>{queue.service_type}</td><td><span className={`landing-demo-status ${queue.status === 'Diperiksa' ? 'is-called' : ''}`}><i /> {queue.status}</span></td></tr>)}</tbody></table></div><div className="landing-queue-demo-note"><Info size={16} /><span>Data antrean publik tidak menyertakan nama pasien, identitas, keluhan, atau informasi medis.</span></div></>}</div></section>
 
     <section className="landing-section landing-schedules" id="jadwal"><div className="landing-section-heading"><div><span className="landing-eyebrow">INFORMASI PRAKTIK</span><h2>Jadwal Pelayanan Dokter</h2><p>Informasi jadwal dokter yang bertugas di Klinik Polinela.</p></div><span className="landing-live-label"><span /> {scheduleState === 'loaded' ? 'Data jadwal' : 'Informasi klinik'}</span></div>{scheduleState === 'loading' ? <div className="landing-schedule-empty"><span className="landing-icon-box"><CalendarDays size={21} /></span><p>Memuat informasi jadwal dokter…</p></div> : schedules.length ? <div className="landing-schedule-grid">{schedules.map((schedule) => <article className="landing-schedule-card" key={schedule.id}><div className="landing-doctor-avatar"><Stethoscope size={26} /></div><div className="landing-doctor-info"><span className="landing-doctor-label">DOKTER KLINIK</span><h3>{schedule.doctor_profile?.user?.name || schedule.doctorProfile?.user?.name || 'Nama dokter tidak tersedia'}</h3><p>{schedule.doctor_profile?.clinic_type || schedule.doctorProfile?.clinic_type || 'Jenis pelayanan belum tersedia'}</p></div><div className="landing-schedule-details"><span><CalendarDays size={16} /> {schedule.day || 'Hari belum tersedia'}</span><span><Clock3 size={16} /> {schedule.start_time || '—'} – {schedule.end_time || '—'}</span><span className={`landing-status ${schedule.is_active ? 'is-active' : ''}`}><i /> {schedule.is_active ? 'Jadwal aktif' : 'Tidak aktif'}</span></div></article>)}</div> : <div className="landing-schedule-empty"><span className="landing-icon-box"><CalendarDays size={21} /></span><div><strong>{scheduleState === 'unavailable' ? 'Jadwal dokter belum dapat ditampilkan.' : 'Belum ada jadwal dokter yang tersedia.'}</strong><p>Silakan hubungi Klinik Polinela atau petugas klinik untuk memastikan jadwal terbaru.</p></div></div>}</section>
 
@@ -210,7 +207,7 @@ export default function App() {
     <Route path="/" element={<LandingPage />} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/admin/*" element={<RoleGuard roles={['admin']} />}>
-      <Route element={<DashboardLayout />}>
+      <Route element={<AdminLayout />}>
         <Route index element={<AdminDashboardPage />} />
         <Route path="queues" element={<AdminQueuesPage />} />
         <Route path="schedules" element={<AdminSchedulesPage />} />
@@ -220,11 +217,15 @@ export default function App() {
       </Route>
     </Route>
     <Route path="/doctor/*" element={<RoleGuard roles={['doctor']} />}>
-      <Route element={<DashboardLayout />}>
-        <Route index element={<DashboardPage />} />
-        <Route path="queues" element={<DoctorQueuesPage />} />
-        <Route path="records" element={<DoctorRecordsPage />} />
-        <Route path="*" element={<DashboardPage />} />
+      <Route element={<DoctorLayout />}>
+        <Route index element={<DoctorDashboardPage />} />
+        <Route path="anamnesis" element={<DoctorAnamnesisPage />} />
+        {/* Alias lama tetap berfungsi dan membuka tab yang sesuai di Anamnesis. */}
+        <Route path="queues" element={<DoctorAnamnesisPage initialTab="queues" />} />
+        <Route path="records" element={<DoctorAnamnesisPage initialTab="records" />} />
+        <Route path="profile" element={<DoctorProfilePage />} />
+        <Route path="notifications" element={<DoctorNotificationsPage />} />
+        <Route path="*" element={<DoctorDashboardPage />} />
       </Route>
     </Route>
     <Route path="/patient/*" element={<Navigate to="/" replace />} />

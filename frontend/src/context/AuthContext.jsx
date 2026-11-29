@@ -56,6 +56,13 @@ export function AuthProvider({ children }) {
         setUser(null)
       }
     },
+    async refreshUser() {
+      const { data } = await api.get('/auth/me')
+      const nextUser = data.data
+      setUser(nextUser)
+      localStorage.setItem('clinic-user', JSON.stringify(nextUser))
+      return nextUser
+    },
   }), [user, loading])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

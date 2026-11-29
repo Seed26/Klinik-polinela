@@ -71,7 +71,16 @@ Frontend akan berjalan di `http://localhost:5173`.
 
 ## Akun pengujian
 
-Belum ada akun uji yang disetujui untuk dibagikan. Jangan gunakan kredensial seeder default di lingkungan bersama atau produksi. Buat akun development lokal dengan cara yang disetujui tim.
+Gunakan akun berikut untuk login **manual** di `http://localhost:5173/login` (pintasan demo sudah dihapus dari halaman login):
+
+| Role | Email / Identitas Akun | Kata Sandi | Dashboard setelah login |
+|---|---|---|---|
+| Admin | `admin.demo@example.test` | `change-me-local` | `/admin` |
+| Dokter | `doctor.demo@example.test` | `change-me-local` | `/doctor` |
+
+Akun Admin dan Dokter lain yang sudah ada di database lokal (`admin@klinik.test`, `adminklinik@polinela.ac.id`, `dokter.demo@example.test`, `dr.dian@polinela.ac.id`) tidak dibagikan kata sandinya dan tidak diubah.
+
+> Kredensial ini hanya untuk pengembangan lokal. Jangan gunakan di lingkungan bersama atau produksi, dan jangan mengunggah kredensial produksi ke repository.
 
 ## Pengujian
 

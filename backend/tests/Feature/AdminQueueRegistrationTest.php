@@ -29,7 +29,7 @@ class AdminQueueRegistrationTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('data.queue_number', 'A-001')
-            ->assertJsonPath('data.status', 'Menunggu');
+            ->assertJsonPath('data.status', 'Menunggu Konfirmasi');
 
         $this->assertDatabaseHas('antrean', [
             'patient_profile_id' => $patient->id,

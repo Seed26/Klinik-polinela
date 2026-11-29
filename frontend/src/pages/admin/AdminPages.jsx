@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Activity, AlertCircle, BarChart2, Bell, CalendarDays, Calendar, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, ClipboardList, Download, Edit, FileText, History, Info, ListOrdered, MapPin, PackagePlus, Pencil, Pill, Plus, PlusCircle, QrCode, RefreshCw, Search, Send, ShieldCheck, Stethoscope, Trash2, TrendingUp, Upload, User, Users, Volume2, X, XCircle } from 'lucide-react'
+import { Activity, AlertCircle, BarChart2, Bell, CalendarDays, Calendar, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, ClipboardList, Download, Edit, FileText, History, Info, ListOrdered, MapPin, PackagePlus, Pencil, Pill, Plus, PlusCircle, QrCode, RefreshCw, Search, Send, Stethoscope, Trash2, TrendingUp, Upload, User, Users, Volume2, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../services/api'
-import { useAuth } from '../../context/AuthContext'
 import { getJakartaDateParts, getJakartaDateString, getJakartaMonthString } from '../../utils/dateUtils'
 import './admin.css'
 import './schedule.css'
 import './queues-v2.css'
 import './figma-redesign.css'
+import './admin-dashboard-colors.css'
 import clinicLogo from '../../assets/clinic-admin-logo.png'
 
 function SlideOver({ title, sub, onClose, children, footer }) {
@@ -57,7 +57,8 @@ function StatTile({ icon: Icon, label, value, tone = 'blue', detail }) {
   )
 }
 
-function useAdminData(endpoint, fallback = []) {
+function useAdminData(endpoint, fallback = [], options = {}) {
+  const { clearOnError = false } = options
   const [data, setData] = useState(fallback)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -69,11 +70,13 @@ function useAdminData(endpoint, fallback = []) {
       const response = await api.get(endpoint, { params })
       setData(response.data.data ?? fallback)
     } catch (requestError) {
+      // Saat gagal, data lama tidak boleh disajikan seolah-olah data terbaru.
+      if (clearOnError) setData(fallback)
       setError(requestError.response?.data?.message || 'Data gagal dimuat. Periksa koneksi server.')
     } finally {
       setLoading(false)
     }
-  }, [endpoint])
+  }, [endpoint, clearOnError])
 
   useEffect(() => {
     refresh()
@@ -118,10 +121,16 @@ function Pagination({ page, pageCount, onChange }) {
 }
 
 export function AdminDashboardPage() {
-  const { data, loading, error, refresh } = useAdminData('/admin/dashboard/stats', {})
+  const { data, loading, error, refresh } = useAdminData('/admin/dashboard/stats', {}, { clearOnError: true })
   const stats = data?.stats || {}
   const queues = data?.latest_queues || []
   const medicines = data?.medicines || []
+
+  const hasError = Boolean(error)
+  const isReady = !loading && !hasError
+  const statValue = (key) => (isReady ? (stats[key] ?? 0) : '—')
+  const statUnit = (label) => (loading ? 'Memuat…' : hasError ? 'Tidak tersedia' : label)
+  const statNote = (label) => (isReady ? label : loading ? 'Memuat data…' : 'Data tidak tersedia')
 
   useEffect(() => {
     const timer = setInterval(() => { refresh() }, 15000)
@@ -131,7 +140,7 @@ export function AdminDashboardPage() {
   return (
     <>
       {/* 3. Hero Welcome Banner */}
-      <div className="hero-welcome-banner">
+      <div className="hero-welcome-banner admin-dashboard-scope">
         <div className="hero-welcome-left">
           <span className="hero-welcome-badge"><i />WELCOME BACK</span>
           <h1>Selamat Datang, Admin Klinik</h1>
@@ -139,7 +148,11 @@ export function AdminDashboardPage() {
         </div>
         <div className="hero-welcome-right">
           <div className="hero-operating-pill">
-            <i />Operasional Normal (08:00 - 16:00 WIB)
+            <i />{isReady && data?.stats
+              ? 'Operasional Normal (08:00 - 16:00 WIB)'
+              : loading
+                ? 'Menunggu data operasional…'
+                : 'Data operasional tidak tersedia'}
           </div>
           <div className="hero-status-card">
             <div className="hero-status-row">
@@ -148,7 +161,7 @@ export function AdminDashboardPage() {
             </div>
             <div className="hero-status-row">
               <span>Dokter Jaga Bertugas:</span>
-              <span>{stats.active_doctors ?? 2} Dokter Aktif</span>
+              <span>{isReady ? `${statValue('active_doctors')} Dokter Aktif` : 'Dokter aktif: —'}</span>
             </div>
             <div className="hero-status-row">
               <span>Sesi Aktif:</span>
@@ -158,10 +171,15 @@ export function AdminDashboardPage() {
         </div>
       </div>
 
-      {error && <Alert>{error}</Alert>}
+      {hasError && (
+        <Alert>
+          Data dashboard gagal dimuat: {error}{' '}
+          <button type="button" onClick={refresh} style={{ marginLeft: '8px', cursor: 'pointer' }}>Coba lagi</button>
+        </Alert>
+      )}
 
       {/* 4. Aktivitas Antrean Terbaru */}
-      <div className="activity-queue-card">
+      <div className="activity-queue-card admin-dashboard-scope">
         <div className="activity-queue-header">
           <div>
             <h2>Aktivitas Antrean Terbaru</h2>
@@ -179,13 +197,28 @@ export function AdminDashboardPage() {
               </tr>
             </thead>
             <tbody>
-              {queues.length ? (
+              {hasError ? (
+                <tr>
+                  <td colSpan="4" style={{ textAlign: 'center', padding: '30px', color: '#64748B' }}>
+                    Data antrean tidak tersedia.
+                  </td>
+                </tr>
+              ) : loading ? (
+                <tr>
+                  <td colSpan="4" style={{ textAlign: 'center', padding: '30px', color: '#64748B' }}>
+                    Memuat antrean…
+                  </td>
+                </tr>
+              ) : queues.length ? (
                 queues.slice(0, 5).map((queue) => (
                   <tr key={queue.id}>
                     <td><strong>{queue.queue_number}</strong></td>
                     <td>{queue.patient_profile?.user?.name || 'Pasien'}</td>
                     <td>{queue.doctor_profile?.clinic_type || 'Umum'}</td>
                     <td>
+                      {queue.status === 'Menunggu Konfirmasi' && (
+                        <span className="queue-badge-waiting"><Clock3 size={12} />Menunggu Konfirmasi</span>
+                      )}
                       {queue.status === 'Menunggu' && (
                         <span className="queue-badge-waiting"><Clock3 size={12} />Menunggu</span>
                       )}
@@ -216,7 +249,7 @@ export function AdminDashboardPage() {
       </div>
 
       {/* 5. Bottom Grid Section */}
-      <div className="bottom-grid-section">
+      <div className="bottom-grid-section admin-dashboard-scope">
         {/* Stats 2x2 Grid — no outer wrapper box */}
         <div className="stats-2x2-bare">
           <div className="stat-card-item">
@@ -225,11 +258,11 @@ export function AdminDashboardPage() {
               <div className="stat-card-icon-box"><Users size={18} /></div>
             </div>
             <div className="stat-card-value-row">
-              <span className="stat-card-number">{stats.total_patients ?? 13}</span>
-              <span className="stat-card-unit">Total pasien</span>
+              <span className="stat-card-number">{statValue('total_patients')}</span>
+              <span className="stat-card-unit">{statUnit('Total pasien')}</span>
             </div>
             <div className="stat-card-footer-note">
-              <CheckCircle2 size={12} /> Seluruh pasien terdaftar
+              <CheckCircle2 size={12} /> {statNote('Seluruh pasien terdaftar')}
             </div>
           </div>
 
@@ -239,11 +272,11 @@ export function AdminDashboardPage() {
               <div className="stat-card-icon-box"><ClipboardList size={18} /></div>
             </div>
             <div className="stat-card-value-row">
-              <span className="stat-card-number">{stats.today_queues ?? 5}</span>
-              <span className="stat-card-unit">Pasien</span>
+              <span className="stat-card-number">{statValue('today_queues')}</span>
+              <span className="stat-card-unit">{statUnit('Pasien')}</span>
             </div>
             <div className="stat-card-footer-note">
-              <Clock3 size={12} /> {stats.waiting_queues ?? 5} aktif &amp; antrean
+              <Clock3 size={12} /> {isReady ? (stats.waiting_queues ?? 0) : '—'} menunggu &amp; diperiksa
             </div>
           </div>
 
@@ -253,11 +286,11 @@ export function AdminDashboardPage() {
               <div className="stat-card-icon-box"><Clock3 size={18} /></div>
             </div>
             <div className="stat-card-value-row">
-              <span className="stat-card-number">{stats.waiting_queues ?? 8}</span>
-              <span className="stat-card-unit">Pendaftar</span>
+              <span className="stat-card-number">{statValue('confirmation_queues')}</span>
+              <span className="stat-card-unit">{statUnit('Pendaftar')}</span>
             </div>
             <div className="stat-card-footer-note">
-              <AlertCircle size={12} /> Belum dikonfirmasi admin
+              <AlertCircle size={12} /> {statNote('Belum dikonfirmasi admin')}
             </div>
           </div>
 
@@ -267,11 +300,11 @@ export function AdminDashboardPage() {
               <div className="stat-card-icon-box"><Pill size={18} /></div>
             </div>
             <div className="stat-card-value-row">
-              <span className="stat-card-number">{stats.total_medicines ?? 20}</span>
-              <span className="stat-card-unit">Jenis</span>
+              <span className="stat-card-number">{statValue('total_medicines')}</span>
+              <span className="stat-card-unit">{statUnit('Jenis')}</span>
             </div>
             <div className="stat-card-footer-note">
-              <ClipboardList size={12} /> Inventaris aktif farmasi
+              <ClipboardList size={12} /> {statNote('Inventaris aktif farmasi')}
             </div>
           </div>
         </div>
@@ -283,7 +316,21 @@ export function AdminDashboardPage() {
             <p>Status ketersediaan obat menipis atau kritis.</p>
           </div>
           <div className="medicine-list-container">
-            {medicines.length ? (
+            {hasError ? (
+              <div className="medicine-row-item row-normal">
+                <div className="medicine-row-info">
+                  <strong>Data obat tidak tersedia.</strong>
+                  <span>Coba muat ulang dashboard setelah server kembali normal.</span>
+                </div>
+              </div>
+            ) : loading ? (
+              <div className="medicine-row-item row-normal">
+                <div className="medicine-row-info">
+                  <strong>Memuat data obat…</strong>
+                  <span>Menunggu respons dari server.</span>
+                </div>
+              </div>
+            ) : medicines.length ? (
               medicines.slice(0, 4).map((med) => {
                 const isLow = Number(med.stock) <= Number(med.min_stock_alert)
                 const isOut = Number(med.stock) === 0
@@ -321,7 +368,7 @@ export function AdminDashboardPage() {
       </div>
 
       {/* 6. Footer Halaman */}
-      <footer className="clinic-page-footer">
+      <footer className="clinic-page-footer admin-dashboard-scope">
         <div className="footer-top-row">
           <div className="footer-brand-info">
             <img src={clinicLogo} alt="Logo Klinik Polinela" style={{ width: '28px', height: '28px', objectFit: 'contain' }} />
@@ -357,6 +404,56 @@ export function AdminQueuesPage() {
   const [page, setPage] = useState(1)
   const [callingId, setCallingId] = useState(null)
   const [selectedMonth, setSelectedMonth] = useState(() => getJakartaMonthString())
+  const [completionQueue, setCompletionQueue] = useState(null)
+  const [completionItems, setCompletionItems] = useState([])
+  const [completing, setCompleting] = useState(false)
+  const [popoverStyle, setPopoverStyle] = useState(null)
+  const statusButtonRef = useRef(null)
+  const popoverRef = useRef(null)
+
+  const updatePopoverPosition = useCallback(() => {
+    const button = statusButtonRef.current
+    const popover = popoverRef.current
+    if (!button || !popover) {
+      return
+    }
+
+    const gap = 8
+    const margin = 8
+    const buttonRect = button.getBoundingClientRect()
+    const popoverRect = popover.getBoundingClientRect()
+    const spaceBelow = window.innerHeight - buttonRect.bottom - margin
+    const spaceAbove = buttonRect.top - margin
+    const placeAbove = spaceBelow < popoverRect.height + gap && spaceAbove > spaceBelow
+
+    const top = placeAbove
+      ? buttonRect.top - popoverRect.height - gap
+      : buttonRect.bottom + gap
+    const left = buttonRect.right - popoverRect.width
+
+    setPopoverStyle({
+      position: 'fixed',
+      top: `${Math.max(margin, Math.min(top, window.innerHeight - popoverRect.height - margin))}px`,
+      left: `${Math.max(margin, Math.min(left, window.innerWidth - popoverRect.width - margin))}px`,
+      right: 'auto',
+      marginTop: 0,
+    })
+  }, [])
+
+  useLayoutEffect(() => {
+    if (activePopover === null) {
+      return
+    }
+
+    updatePopoverPosition()
+    window.addEventListener('scroll', updatePopoverPosition, true)
+    window.addEventListener('resize', updatePopoverPosition)
+
+    return () => {
+      window.removeEventListener('scroll', updatePopoverPosition, true)
+      window.removeEventListener('resize', updatePopoverPosition)
+    }
+  }, [activePopover, updatePopoverPosition])
 
   const { data, loading, error, refresh } = useAdminData('/admin/queues', [])
 
@@ -377,8 +474,8 @@ export function AdminQueuesPage() {
   const allRows = Array.isArray(data) ? data : []
   
   // Filter data untuk masing-masing tab
-  const permintaanRows = allRows.filter(r => r.status === 'Menunggu')
-  const aktifRows = allRows.filter(r => r.status === 'Diperiksa' || r.status === 'Menunggu')
+  const permintaanRows = allRows.filter(r => r.status === 'Menunggu Konfirmasi')
+  const aktifRows = allRows.filter(r => r.status === 'Menunggu' || r.status === 'Diperiksa')
   
   const getFilteredRows = () => {
     let rows = []
@@ -412,6 +509,55 @@ export function AdminQueuesPage() {
     }
   }
 
+  const openCompletion = async (row) => {
+    setCompletionQueue(row)
+    setCompletionItems([])
+    try {
+      const { data } = await api.get('/admin/prescriptions')
+      const list = Array.isArray(data?.data) ? data.data : []
+      const prescription = list.find((item) => item.medical_record?.queue?.id === row.id)
+      setCompletionItems((prescription?.items || []).map((item) => ({
+        id: item.id,
+        medicine_name: item.medicine?.name || 'Obat',
+        quantity: item.quantity,
+        quantity_given: item.quantity_given ?? item.quantity,
+      })))
+    } catch (requestError) {
+      toast.error(requestError.response?.data?.message || 'Resep pasien belum dapat dimuat.')
+      setCompletionQueue(null)
+    }
+  }
+
+  const submitCompletion = async () => {
+    const invalid = completionItems.some((item) => {
+      const given = Number(item.quantity_given)
+      const prescribed = Number(item.quantity)
+      return item.quantity_given === '' || !Number.isInteger(given) || given < 0 || given > prescribed
+    })
+    if (invalid) {
+      toast.error('Jumlah obat yang diberikan harus berupa bilangan bulat antara 0 dan jumlah resep. Periksa kembali setiap item.')
+      return
+    }
+
+    setCompleting(true)
+    try {
+      await api.patch(`/admin/queues/${completionQueue.id}/complete`, {
+        items: completionItems.map((item) => ({
+          prescription_item_id: item.id,
+          quantity_given: Number(item.quantity_given),
+        })),
+      })
+      toast.success(`Antrean ${completionQueue.queue_number} selesai. Stok obat diperbarui.`)
+      setCompletionQueue(null)
+      setActivePopover(null)
+      refresh({ date })
+    } catch (requestError) {
+      toast.error(requestError.response?.data?.message || 'Antrean gagal diselesaikan.')
+    } finally {
+      setCompleting(false)
+    }
+  }
+
   const handleCallPatient = async (row) => {
     setCallingId(row.id)
     try {
@@ -437,7 +583,7 @@ export function AdminQueuesPage() {
     const headers = ['No. Antrean', 'Nama Pasien', 'NPM/Identitas', 'Program Studi', 'Layanan', 'Tanggal', 'Jam', 'Status']
     const csvContent = [
       headers.join(','),
-      ...allRows.map(r => [
+      ...rows.map(r => [
         `"${r.queue_number}"`,
         `"${r.patient_profile?.user?.name || 'Pasien'}"`,
         `"${r.patient_profile?.identifier_number || '-'}"`,
@@ -458,7 +604,7 @@ export function AdminQueuesPage() {
   }
 
   const kpi = {
-    permintaan: allRows.filter(r => r.status === 'Menunggu').length,
+    permintaan: allRows.filter(r => r.status === 'Menunggu Konfirmasi').length,
     hariIni: allRows.length,
     diperiksa: allRows.filter(r => r.status === 'Diperiksa').length,
     selesai: allRows.filter(r => r.status === 'Selesai').length,
@@ -543,7 +689,7 @@ export function AdminQueuesPage() {
             PERMINTAAN ANTREAN <span className="tab-badge">{kpi.permintaan}</span>
           </button>
           <button className={activeTab === 'aktif' ? 'active' : ''} onClick={() => setActiveTab('aktif')}>
-            ANTREAN AKTIF <span className="tab-badge">{kpi.diperiksa}</span>
+            ANTREAN AKTIF <span className="tab-badge">{aktifRows.length}</span>
           </button>
           <button className={activeTab === 'data' ? 'active' : ''} onClick={() => setActiveTab('data')}>
             Data Antrean <span className="tab-badge">{kpi.hariIni}</span>
@@ -616,9 +762,9 @@ export function AdminQueuesPage() {
                                 <span>{row.estimated_time?.slice(0, 5)} WIB</span>
                               </div>
                             </td>
-                            <td><span className="badge-pill-v2 waiting">Menunggu Konfirmasi</span></td>
+                            <td><span className="badge-pill-v2 waiting">{row.status}</span></td>
                             <td>
-                              <button className="btn-confirm-v2" onClick={() => changeStatus(row, 'Diperiksa')}>
+                              <button className="btn-confirm-v2" onClick={() => changeStatus(row, 'Menunggu')}>
                                 <Check size={16} /> Konfirmasi
                               </button>
                             </td>
@@ -651,35 +797,58 @@ export function AdminQueuesPage() {
                               </span>
                             </td>
                             <td className="relative">
-                              <button 
-                                className={`btn-status-v2 ${activePopover === row.id ? 'active' : ''}`}
-                                onClick={(e) => { e.stopPropagation(); setActivePopover(row.id === activePopover ? null : row.id) }}
-                              >
-                                Ubah Status
-                              </button>
-                              
-                              {activePopover === row.id && (
-                                <div className="popover-v2" onClick={e => e.stopPropagation()}>
-                                  <div className="popover-header-v2">
-                                    <span>UBAH STATUS KE</span>
-                                    <strong>{row.queue_number}</strong>
-                                  </div>
-                                  <div className="popover-options-v2">
-                                    {['Menunggu', 'Diperiksa', 'Selesai'].map(st => (
-                                      <button key={st} onClick={() => changeStatus(row, st)}>
-                                        <span className={`dot-v2 ${st === 'Menunggu' ? 'waiting' : st === 'Diperiksa' ? 'process' : 'done'}`}></span>
-                                        {st}
-                                        {row.status === st && <Check size={14} className="ml-auto" />}
-                                      </button>
-                                    ))}
-                                  </div>
-                                  <div className="popover-footer-v2">
-                                    <button className="btn-cancel-queue-v2" onClick={() => changeStatus(row, 'Dibatalkan')}>
-                                      <XCircle size={14} /> Batalkan antrean
-                                    </button>
-                                  </div>
-                                </div>
+                              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                              {row.status === 'Menunggu' && (
+                                <button
+                                  className="btn-status-v2"
+                                  disabled={callingId === row.id}
+                                  onClick={(e) => { e.stopPropagation(); handleCallPatient(row) }}
+                                >
+                                  <Stethoscope size={14} /> {callingId === row.id ? 'Memanggil…' : 'Panggil'}
+                                </button>
                               )}
+                              {row.status === 'Diperiksa' && (
+                                <button className="btn-confirm-v2" onClick={(e) => { e.stopPropagation(); openCompletion(row) }}>
+                                  <CheckCircle2 size={16} /> Selesaikan Antrean
+                                </button>
+                              )}
+                              {row.status === 'Menunggu' && (
+                                <>
+                                  <button
+                                    className={`btn-status-v2 ${activePopover === row.id ? 'active' : ''}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      if (activePopover === row.id) {
+                                        setActivePopover(null)
+                                        return
+                                      }
+                                      statusButtonRef.current = e.currentTarget
+                                      setActivePopover(row.id)
+                                    }}
+                                  >
+                                    Ubah Status
+                                  </button>
+
+                                  {activePopover === row.id && (
+                                    <div ref={popoverRef} className="popover-v2" style={popoverStyle} onClick={e => e.stopPropagation()}>
+                                      <div className="popover-header-v2">
+                                        <span>UBAH STATUS KE</span>
+                                        <strong>{row.queue_number}</strong>
+                                      </div>
+                                      <div className="popover-options-v2">
+                                        {['Diperiksa'].map(st => (
+                                          <button key={st} onClick={() => changeStatus(row, st)}>
+                                            <span className={`dot-v2 ${st === 'Menunggu' ? 'waiting' : st === 'Diperiksa' ? 'process' : 'done'}`}></span>
+                                            {st}
+                                            {row.status === st && <Check size={14} className="ml-auto" />}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                </>
+                              )}
+                              </div>
                             </td>
                           </>
                         )}
@@ -712,13 +881,14 @@ export function AdminQueuesPage() {
             // Hitung data per hari dari allRows
             const dailyStats = {}
             for (let d = 1; d <= daysInMonth; d++) {
-              dailyStats[d] = { total: 0, selesai: 0, dibatalkan: 0 }
+              dailyStats[d] = { total: 0, konfirmasi: 0, selesai: 0, dibatalkan: 0 }
             }
             allRows.forEach(r => {
               if (r.visit_date) {
                 const day = parseInt(r.visit_date.slice(8, 10), 10)
                 if (dailyStats[day]) {
                   dailyStats[day].total += 1
+                  if (r.status === 'Menunggu Konfirmasi') dailyStats[day].konfirmasi += 1
                   if (r.status === 'Selesai') dailyStats[day].selesai += 1
                   if (r.status === 'Dibatalkan') dailyStats[day].dibatalkan += 1
                 }
@@ -781,6 +951,7 @@ export function AdminQueuesPage() {
                         const count = dailyStats[day]?.total || 0
                         const selesaiCount = dailyStats[day]?.selesai || 0
                         const batalCount = dailyStats[day]?.dibatalkan || 0
+                        const konfirmasiCount = dailyStats[day]?.konfirmasi || 0
 
                         const barDateStr = `${selectedYear}-${String(selectedMonthNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`
                         let type = 'future'
@@ -805,6 +976,7 @@ export function AdminQueuesPage() {
                               <strong>{day} {monthName} {day === todayNum && <span className="tooltip-today">Hari ini</span>}</strong>
                               <div>{count} Antrean Tercatat</div>
                               <ul>
+                                <li className="waiting">● {konfirmasiCount} Menunggu Konfirmasi</li>
                                 <li className="done">● {selesaiCount} Selesai</li>
                                 <li className="cancel">● {batalCount} Dibatalkan</li>
                               </ul>
@@ -852,6 +1024,44 @@ export function AdminQueuesPage() {
           </div>
         </div>
       </footer>
+
+      {completionQueue && (
+        <Modal title={`Selesaikan Antrean ${completionQueue.queue_number}`} onClose={() => setCompletionQueue(null)}>
+          <div style={{ padding: '16px' }}>
+            <p style={{ margin: '0 0 16px', fontSize: '13px', color: '#64748b' }}>
+              Masukkan jumlah obat yang benar-benar diberikan ke {completionQueue.patient_profile?.user?.name || 'pasien'}. Stok akan dipotong sesuai jumlah tersebut.
+            </p>
+            {completionItems.length ? (
+              <div>
+                {completionItems.map((item) => (
+                  <div key={item.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '10px 0', borderBottom: '1px solid #e2e8f0' }}>
+                    <div>
+                      <strong style={{ display: 'block', fontSize: '13px', color: '#1e293b' }}>{item.medicine_name}</strong>
+                      <span style={{ fontSize: '11px', color: '#64748b' }}>Diresepkan: {item.quantity}</span>
+                    </div>
+                    <input
+                      type="number"
+                      min="0"
+                      max={item.quantity}
+                      value={item.quantity_given}
+                      onChange={(event) => setCompletionItems((current) => current.map((row) => (row.id === item.id ? { ...row, quantity_given: event.target.value } : row)))}
+                      style={{ width: '90px', padding: '6px 8px', border: '1px solid #cbd5e0', borderRadius: '6px', fontSize: '13px' }}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>Tidak ada resep pada antrean ini. Antrean akan diselesaikan tanpa pemotongan stok.</p>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '20px' }}>
+              <button className="btn-secondary" onClick={() => setCompletionQueue(null)}>Batal</button>
+              <button className="btn-confirm-v2" onClick={submitCompletion} disabled={completing}>
+                {completing ? 'Memproses…' : 'Selesaikan Antrean'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </section>
   )
 }
@@ -1016,18 +1226,27 @@ export function AdminSchedulesPage() {
 }
 
 export function AdminMedicinesPage() {
-  const { user } = useAuth()
   const { data: medicines, loading, error, refresh } = useAdminData('/admin/medicines')
   const { data: transactions, loading: loadingTransactions, refresh: refreshTransactions } = useAdminData('/admin/medicine-transactions')
+  const { data: prescriptions, loading: loadingPrescriptions, error: prescriptionsError, refresh: refreshPrescriptions } = useAdminData('/admin/prescriptions')
   const [search, setSearch] = useState('')
   const [modal, setModal] = useState('')
+  const [saving, setSaving] = useState(false)
   const [selected, setSelected] = useState(null)
   const [category, setCategory] = useState('Semua kategori')
   const [drawerTab, setDrawerTab] = useState('form')
   const emptyForm = { name: '', category: '', form: '', stock: 0, min_stock_alert: 10, description: '', dosage: '', side_effects: '', image_url: '' }
   const [form, setForm] = useState(emptyForm)
-  const [stockForm, setStockForm] = useState({ medicine_id: '', type: 'masuk', quantity: 1, notes: '', batch: '', entry_date: '', exp_date: '' })
-  const selectedAdd = medicines.find(m => String(m.id) === stockForm.medicine_id)
+  const [imageFile, setImageFile] = useState(null)
+  const [imagePreview, setImagePreview] = useState(null)
+  const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp']
+  const maxImageSize = 2 * 1024 * 1024
+  const [stockForm, setStockForm] = useState({ medicine_id: '', medicine_name: '', category: '', form: '', type: 'masuk', quantity: 1, notes: '', batch: '', entry_date: '', exp_date: '' })
+  const findMedicineByName = (name) => {
+    const typed = String(name || '').trim().toLowerCase()
+    return typed ? medicines.find((item) => String(item.name || '').trim().toLowerCase() === typed) : null
+  }
+  const selectedAdd = findMedicineByName(stockForm.medicine_name)
 
   const categories = ['Semua kategori', ...new Set(medicines.map((item) => item.category).filter(Boolean))]
   const shown = medicines.filter((item) => {
@@ -1061,14 +1280,35 @@ export function AdminMedicinesPage() {
   const openMedicine = (item = null) => {
     setSelected(item)
     setForm(item ? { ...emptyForm, ...item } : emptyForm)
-    setStockForm({ medicine_id: item ? String(item.id) : '', type: 'masuk', quantity: 1, notes: '', batch: '', entry_date: '', exp_date: '' })
+    setImageFile(null)
+    setImagePreview(null)
     setModal('medicine')
+  }
+
+  const handleImageChange = (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    if (!allowedImageTypes.includes(file.type)) {
+      toast.error('Format foto harus JPG, JPEG, PNG, atau WEBP.')
+      return
+    }
+    if (file.size > maxImageSize) {
+      toast.error('Ukuran foto maksimal 2MB.')
+      return
+    }
+    setImageFile(file)
+    const reader = new FileReader()
+    reader.onload = (loadEvent) => setImagePreview(loadEvent.target?.result)
+    reader.readAsDataURL(file)
   }
 
   const openAddStock = () => {
     setDrawerTab('form')
     setStockForm({
-      medicine_id: medicines[0] ? String(medicines[0].id) : '',
+      medicine_id: '',
+      medicine_name: '',
+      category: '',
+      form: '',
       type: 'masuk',
       quantity: 1,
       notes: '',
@@ -1081,6 +1321,17 @@ export function AdminMedicinesPage() {
 
   const saveMedicine = async (event) => {
     event.preventDefault()
+    if (saving) return
+
+    if (!String(form.name || '').trim() || !String(form.category || '').trim() || !String(form.form || '').trim()) {
+      toast.error('Nama, kategori, dan bentuk obat wajib diisi.')
+      return
+    }
+    if (!Number.isInteger(Number(form.stock)) || Number(form.stock) < 0) {
+      toast.error('Stok awal harus berupa bilangan bulat 0 atau lebih.')
+      return
+    }
+
     const rawMinStock = form.min_stock_alert
     const normalizedMinStock =
       rawMinStock === '' || rawMinStock === null || rawMinStock === undefined
@@ -1092,38 +1343,62 @@ export function AdminMedicinesPage() {
       return
     }
 
+    // Edit informasi obat tidak boleh mengubah stok. Kirim stok aktual apa adanya
+    // karena endpoint updateMedicine masih mewajibkan field stock.
     const payload = {
-      ...form,
+      name: String(form.name).trim(),
+      category: String(form.category).trim(),
+      form: String(form.form).trim(),
+      stock: Number(form.stock),
       min_stock_alert: normalizedMinStock,
+      description: form.description || '',
+      dosage: form.dosage || '',
+      side_effects: form.side_effects || '',
     }
 
+    const url = selected ? `/admin/medicines/${selected.id}` : '/admin/medicines'
+    setSaving(true)
     try {
-      if (selected) {
-        await api.put(`/admin/medicines/${selected.id}`, payload)
-        if (stockForm.quantity > 0) {
-          await api.post('/admin/medicine-transactions', {
-            medicine_id: selected.id,
-            type: stockForm.type,
-            quantity: Number(stockForm.quantity),
-            notes: `Penyesuaian stok (${stockForm.type}) melalui Edit Informasi Obat.`
-          })
+      if (imageFile) {
+        const formData = new FormData()
+        Object.entries(payload).forEach(([key, value]) => formData.append(key, value))
+        formData.append('image', imageFile)
+        const requestOptions = { headers: { 'Content-Type': false } }
+        if (selected) {
+          await api.put(url, formData, requestOptions)
+        } else {
+          await api.post(url, formData, requestOptions)
         }
+      } else if (selected) {
+        await api.put(url, payload)
       } else {
-        await api.post('/admin/medicines', payload)
+        await api.post(url, payload)
       }
+
+      setImageFile(null)
+      setImagePreview(null)
       setModal('')
-      toast.success('Informasi obat berhasil disimpan.')
+      toast.success(selected ? 'Informasi obat berhasil disimpan.' : 'Obat baru berhasil ditambahkan.')
       refresh()
-      refreshTransactions()
     } catch (requestError) {
       toast.error(requestError.response?.data?.message || 'Data obat gagal disimpan.')
+    } finally {
+      setSaving(false)
     }
   }
 
   const saveStock = async (event) => {
     if (event) event.preventDefault()
-    if (!stockForm.medicine_id) {
-      toast.error('Pilih obat terlebih dahulu.')
+    if (saving) return
+    const typedName = String(stockForm.medicine_name || '').trim()
+    if (!typedName) {
+      toast.error('Nama obat wajib diisi.')
+      return
+    }
+
+    const matchedMedicine = findMedicineByName(typedName)
+    if (!matchedMedicine) {
+      toast.error('Obat belum terdaftar. Tambahkan obat baru melalui menu Tambah Obat.')
       return
     }
     if (!stockForm.quantity || stockForm.quantity < 1) {
@@ -1134,21 +1409,26 @@ export function AdminMedicinesPage() {
       toast.error('Nomor batch wajib diisi.')
       return
     }
+
+    const notes = `Batch: ${stockForm.batch} | Masuk: ${stockForm.entry_date || '-'} | EXP: ${stockForm.exp_date || '-'} | Ket: ${stockForm.notes || 'Pengadaan stok fisik'}`
+
+    setSaving(true)
     try {
-      const payload = {
-        medicine_id: Number(stockForm.medicine_id),
+      await api.post('/admin/medicine-transactions', {
+        medicine_id: matchedMedicine.id,
         type: 'masuk',
         quantity: Number(stockForm.quantity),
-        notes: `Batch: ${stockForm.batch} | EXP: ${stockForm.exp_date || '-'} | Ket: ${stockForm.notes || 'Pengadaan stok fisik'}`,
-      }
-      await api.post('/admin/medicine-transactions', payload)
+        notes,
+      })
       setModal('')
-      setStockForm({ medicine_id: '', type: 'masuk', quantity: 1, notes: '', batch: '', entry_date: '', exp_date: '' })
+      setStockForm({ medicine_id: '', medicine_name: '', category: '', form: '', type: 'masuk', quantity: 1, notes: '', batch: '', entry_date: '', exp_date: '' })
       toast.success('Penambahan stok berhasil dicatat.')
       refresh()
       refreshTransactions()
     } catch (requestError) {
       toast.error(requestError.response?.data?.message || 'Penambahan stok gagal dicatat.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -1172,9 +1452,14 @@ export function AdminMedicinesPage() {
           <Pill size={20} /> Stok Obat 
           <span style={{ padding: '3px 10px', borderRadius: '12px', background: '#e2e8f0', fontSize: '12px', fontWeight: 600 }}>{medicines.length}</span>
         </div>
-        <button className="btn-primary" onClick={openAddStock}>
-          <PlusCircle size={17} /> Tambah Obat
-        </button>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button className="btn-secondary" onClick={openAddStock}>
+            <PackagePlus size={17} /> Tambah Stok
+          </button>
+          <button className="btn-primary" onClick={() => openMedicine()}>
+            <PlusCircle size={17} /> Tambah Obat
+          </button>
+        </div>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '24px' }}>
@@ -1254,6 +1539,79 @@ export function AdminMedicinesPage() {
         </div>
       )}
 
+      {/* RESEP MASUK DARI DOKTER */}
+      <div style={{ marginTop: '32px', borderTop: '1px solid #E2E8F0', paddingTop: '24px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '15px', color: '#1e293b', borderBottom: '2px solid #0071CE', paddingBottom: '12px' }}>
+            <FileText size={20} /> Resep Masuk dari Dokter
+            <span style={{ padding: '3px 10px', borderRadius: '12px', background: '#e2e8f0', fontSize: '12px', fontWeight: 600 }}>{prescriptions?.length || 0}</span>
+          </div>
+          <button className="btn-download" onClick={refreshPrescriptions}>
+            <RefreshCw size={16} /> Muat Ulang
+          </button>
+        </div>
+        {prescriptionsError && <Alert>{prescriptionsError}</Alert>}
+        {loadingPrescriptions ? (
+          <div className="empty-state">Memuat resep…</div>
+        ) : (!prescriptions || prescriptions.length === 0) ? (
+          <div className="empty-state">Belum ada resep masuk dari dokter.</div>
+        ) : (
+          <div className="table-responsive-v2">
+            <table className="table-v2">
+              <thead>
+                <tr>
+                  <th>KODE RESEP</th>
+                  <th>PASIEN</th>
+                  <th>DOKTER PEMERIKSA</th>
+                  <th>TANDA VITAL</th>
+                  <th>OBAT &amp; ATURAN PAKAI</th>
+                  <th>DIBERIKAN</th>
+                  <th>TANGGAL PEMERIKSAAN</th>
+                </tr>
+              </thead>
+              <tbody>
+                {prescriptions.map((item) => {
+                  const record = item.medical_record || {}
+                  const queue = record.queue || {}
+                  const patient = queue.patient_profile || {}
+                  const doctor = record.doctor_profile || {}
+                  const items = item.items || []
+                  return (
+                    <tr key={item.id}>
+                      <td><span className="medicine-code">{item.prescription_code}</span></td>
+                      <td>
+                        <div className="patient-cell-v2">
+                          <div className="avatar-v2">{patient.user?.name?.[0]?.toUpperCase() || 'P'}</div>
+                          <div>
+                            <strong className="patient-name-v2">{patient.user?.name || 'Pasien'}</strong>
+                            <span className="patient-meta-v2">{patient.identifier_number || '-'}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>{doctor.user?.name || 'Dokter'}</td>
+                      <td>{[record.blood_pressure && `TD ${record.blood_pressure}`, record.body_temperature && `Suhu ${record.body_temperature}°C`, record.body_weight && `BB ${record.body_weight}kg`].filter(Boolean).join(' · ') || '-'}</td>
+                      <td>
+                        {items.length > 0 ? (
+                          <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12px' }}>
+                            {items.map((row) => <li key={row.id}>{row.medicine?.name || 'Obat'} — {row.quantity} ({row.dosage_instructions})</li>)}
+                          </ul>
+                        ) : '-'}
+                      </td>
+                      <td>
+                        <span style={{ display: 'inline-block', padding: '3px 8px', borderRadius: '12px', background: '#e2e8f0', color: '#64748b', fontSize: '11px', fontWeight: 700 }}>
+                          {items.length > 0 ? items.map((row) => row.quantity_given ?? '-').join(', ') : '-'}
+                        </span>
+                      </td>
+                      <td>{record.record_date ? new Date(record.record_date).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' }) : (item.created_at ? new Date(item.created_at).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-')}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
       {/* MODAL EDIT INFORMASI OBAT */}
       {modal === 'medicine' && (
         <Modal title="" onClose={() => setModal('')}>
@@ -1263,106 +1621,103 @@ export function AdminMedicinesPage() {
                 <Pill size={20} />
               </div>
               <div>
-                <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 700 }}>Edit Informasi Obat</h2>
-                <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Perbarui pengaturan stok fisik, foto sediaan, dan deskripsi obat.</p>
+                <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 700 }}>{selected ? 'Edit Informasi Obat' : 'Tambah Obat'}</h2>
+                <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>
+                  {selected
+                    ? 'Perbarui foto sediaan dan deskripsi obat. Perubahan stok hanya melalui menu Tambah Stok.'
+                    : 'Lengkapi data obat baru, termasuk stok awal dan foto sediaan.'}
+                </p>
               </div>
             </div>
             <button className="btn-close" onClick={() => setModal('')} aria-label="Tutup"><X size={20} /></button>
           </div>
 
-          <div style={{ marginBottom: '16px', padding: '14px', background: '#f8fafc', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #e2e8f0' }}>
-            <div>
-              <small style={{ color: '#94a3b8', fontSize: '10px', fontWeight: 700, letterSpacing: '0.5px' }}>SEDIAAN OBAT</small>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#1e293b' }}>{selected?.name}</div>
+          {selected && (
+            <div style={{ marginBottom: '16px', padding: '14px', background: '#f8fafc', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #e2e8f0' }}>
+              <div>
+                <small style={{ color: '#94a3b8', fontSize: '10px', fontWeight: 700, letterSpacing: '0.5px' }}>SEDIAAN OBAT</small>
+                <div style={{ fontSize: '15px', fontWeight: 700, color: '#1e293b' }}>{selected?.name}</div>
+              </div>
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <span className="medicine-code" style={{ padding: '4px 8px', background: '#fff', borderRadius: '6px', border: '1px solid #e2e8f0', fontWeight: 700 }}>OBT-{String(selected?.id).padStart(4, '0')}</span>
+                <span className="medicine-category-tag">{selected?.form} ({selected?.category})</span>
+              </div>
             </div>
-            <div style={{ display: 'flex', gap: '6px' }}>
-              <span className="medicine-code" style={{ padding: '4px 8px', background: '#fff', borderRadius: '6px', border: '1px solid #e2e8f0', fontWeight: 700 }}>OBT-{String(selected?.id).padStart(4, '0')}</span>
-              <span className="medicine-category-tag">{selected?.form} ({selected?.category})</span>
-            </div>
-          </div>
+          )}
 
           <form className="admin-form" onSubmit={saveMedicine}>
-            {/* SECTION 1: PENGATURAN STOK */}
+            {!selected && (
+              <>
+                <div className="form-section-title" style={{ marginTop: '12px' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Pill size={15} /> 1. DATA OBAT</span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
+                  <label>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Nama Obat <span style={{ color: '#ef4444' }}>*</span></span>
+                    <input type="text" required style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} value={form.name || ''} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Contoh: Paracetamol" />
+                  </label>
+                  <label>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Kategori <span style={{ color: '#ef4444' }}>*</span></span>
+                    <input type="text" required style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} value={form.category || ''} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Contoh: Umum" />
+                  </label>
+                  <label>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Bentuk / Satuan <span style={{ color: '#ef4444' }}>*</span></span>
+                    <input type="text" required style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} value={form.form || ''} onChange={(e) => setForm({ ...form, form: e.target.value })} placeholder="Contoh: Tablet" />
+                  </label>
+                  <label>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Stok Awal <span style={{ color: '#ef4444' }}>*</span></span>
+                    <input type="number" min="0" required style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} />
+                  </label>
+                  <label>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Batas Minimum Stok</span>
+                    <input type="number" min="0" style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} value={form.min_stock_alert} onChange={(e) => setForm({ ...form, min_stock_alert: e.target.value })} />
+                  </label>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
+                  <label>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Dosis (Opsional)</span>
+                    <input type="text" style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} value={form.dosage || ''} onChange={(e) => setForm({ ...form, dosage: e.target.value })} placeholder="Contoh: 1 tablet 3x sehari" />
+                  </label>
+                  <label>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Efek Samping (Opsional)</span>
+                    <input type="text" style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} value={form.side_effects || ''} onChange={(e) => setForm({ ...form, side_effects: e.target.value })} placeholder="Contoh: Mengantuk" />
+                  </label>
+                </div>
+              </>
+            )}
+
+            {/* SECTION: FOTO OBAT */}
             <div className="form-section-title" style={{ marginTop: '12px' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><PackagePlus size={15} /> 1. PENGATURAN STOK</span>
-              <span style={{ color: '#1e293b', background: '#e2e8f0', padding: '3px 8px', borderRadius: '6px' }}>Stok Saat Ini: {selected?.stock} {selected?.form}</span>
-            </div>
-            
-            <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '6px' }}>Pilih Aksi Penyesuaian Stok:</label>
-            <div className="adjustment-toggle" style={{ marginBottom: '12px' }}>
-              <button type="button" className={`adjustment-btn ${stockForm.type === 'masuk' ? 'active' : ''}`} onClick={() => setStockForm({...stockForm, type: 'masuk'})}>Tambah Stok (+)</button>
-              <button type="button" className={`adjustment-btn ${stockForm.type === 'keluar' ? 'active' : ''}`} onClick={() => setStockForm({...stockForm, type: 'keluar'})}>Kurang Stok (-)</button>
-            </div>
-
-            <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '6px' }}>
-              {stockForm.type === 'masuk' ? 'Jumlah Tambah Stok:' : 'Jumlah Kurang Stok:'}
-            </label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-              <button type="button" onClick={() => setStockForm({...stockForm, quantity: Math.max(0, stockForm.quantity - 1)})} style={{ width: '40px', height: '40px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '18px', cursor: 'pointer' }}>-</button>
-              <input
-                type="number"
-                min="0"
-                max={stockForm.type === 'keluar' ? (selected?.stock || 0) : undefined}
-                value={stockForm.quantity}
-                onChange={(e) => {
-                  const val = Math.max(0, Number(e.target.value))
-                  if (stockForm.type === 'keluar' && val > (selected?.stock || 0)) {
-                    toast.error('Pengurangan tidak boleh melebihi stok yang ada.')
-                    return
-                  }
-                  setStockForm({...stockForm, quantity: val})
-                }}
-                style={{ flex: 1, textAlign: 'center', height: '40px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 700 }}
-              />
-              <button type="button" onClick={() => {
-                if (stockForm.type === 'keluar' && stockForm.quantity >= (selected?.stock || 0)) {
-                  toast.error('Pengurangan tidak boleh melebihi stok yang ada.')
-                  return
-                }
-                setStockForm({...stockForm, quantity: stockForm.quantity + 1})
-              }} style={{ width: '40px', height: '40px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '18px', cursor: 'pointer' }}>+</button>
-              <span style={{ fontWeight: 600, color: '#475569', padding: '0 8px' }}>{selected?.form}</span>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#64748b', marginBottom: '18px' }}>
-              <ShieldCheck size={14} style={{ color: '#059669' }} />
-              <span>Mutasi stok dicatat otomatis dalam riwayat logistik oleh <strong>{user?.name || 'Petugas Farmasi'}</strong>.</span>
-            </div>
-
-            {/* SECTION 2: FOTO OBAT */}
-            <div className="form-section-title">
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Camera size={15} /> 2. FOTO OBAT</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Camera size={15} /> {selected ? '1' : '2'}. FOTO OBAT</span>
             </div>
             <div className="image-upload-wrapper" style={{ marginBottom: '18px', background: '#f8fafc', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
                 <div className="image-preview-sm">
-                  {form.image_url ? <img src={form.image_url} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Pill size={24} />}
+                  {(imagePreview || form.image_url)
+                    ? <img src={imagePreview || form.image_url} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    : <Pill size={24} />}
                 </div>
-                <span style={{ fontSize: '9px', fontWeight: 700, color: '#059669', background: '#ecfdf5', padding: '2px 6px', borderRadius: '4px' }}>Foto Aktif</span>
+                <span style={{ fontSize: '9px', fontWeight: 700, color: imageFile ? '#2563eb' : '#059669', background: imageFile ? '#eff6ff' : '#ecfdf5', padding: '2px 6px', borderRadius: '4px' }}>
+                  {imageFile ? 'Foto Baru' : form.image_url ? 'Foto Aktif' : 'Belum Ada Foto'}
+                </span>
               </div>
               <div className="image-upload-info" style={{ flex: 1 }}>
                 <label className="btn-image" style={{ cursor: 'pointer' }}>
-                  <Upload size={14} /> Ganti Foto
-                  <input type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    if (file) {
-                      if (file.size > 2 * 1024 * 1024) {
-                        toast.error('Ukuran file maksimal 2MB.')
-                        return
-                      }
-                      const reader = new FileReader()
-                      reader.onload = (ev) => setForm({ ...form, image_url: ev.target?.result })
-                      reader.readAsDataURL(file)
-                    }
-                  }} />
+                  <Upload size={14} /> {selected ? 'Ganti Foto' : 'Unggah Foto'}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={handleImageChange} />
                 </label>
-                <p>Format JPG, PNG, atau WEBP (Maks. 2MB)</p>
+                <p>Format JPG, JPEG, PNG, atau WEBP (Maks. 2MB)</p>
+                {imageFile && (
+                  <button type="button" style={{ marginTop: '6px', background: 'none', border: 'none', padding: 0, fontSize: '11px', color: '#0284c7', cursor: 'pointer' }} onClick={() => { setImageFile(null); setImagePreview(null) }}>
+                    Batalkan foto baru
+                  </button>
+                )}
               </div>
             </div>
 
-            {/* SECTION 3: DESKRIPSI OBAT */}
+            {/* SECTION: DESKRIPSI OBAT */}
             <div className="form-section-title">
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><FileText size={15} /> 3. DESKRIPSI OBAT</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><FileText size={15} /> {selected ? '2' : '3'}. DESKRIPSI OBAT</span>
               <span style={{ fontSize: '11px', color: '#94a3b8' }}>{(form.description || '').length} karakter</span>
             </div>
             <textarea
@@ -1377,11 +1732,15 @@ export function AdminMedicinesPage() {
             </div>
 
             <div className="footer-actions" style={{ marginBottom: '8px' }}>
-              <button type="button" className="btn-secondary" onClick={() => setModal('')}>Batal</button>
-              <button type="submit" className="btn-primary"><Check size={16} /> Simpan Perubahan</button>
+              <button type="button" className="btn-secondary" onClick={() => setModal('')} disabled={saving}>Batal</button>
+              <button type="submit" className="btn-primary" disabled={saving}>
+                {saving ? 'Menyimpan…' : selected ? 'Simpan Perubahan' : 'Simpan Obat'}
+              </button>
             </div>
             <p style={{ margin: 0, textAlign: 'center', fontSize: '10px', color: '#94a3b8' }}>
-              Perubahan stok, foto, dan deskripsi disimpan secara atomik ke database serta mencatat riwayat mutasi stok.
+              {selected
+                ? 'Perubahan foto dan deskripsi disimpan ke database. Mutasi stok hanya dicatat melalui menu Tambah Stok.'
+                : 'Obat baru dibuat dengan stok awal. Penambahan stok berikutnya dicatat melalui menu Tambah Stok.'}
             </p>
           </form>
         </Modal>
@@ -1391,14 +1750,14 @@ export function AdminMedicinesPage() {
       {modal === 'add_stock' && (
         <SlideOver 
           title="Tambah Stok Obat" 
-          sub="Pencatatan penambahan stok fisik obat yang telah terdaftar"
+          sub="Pencatatan stok fisik untuk obat yang sudah terdaftar. Foto obat tidak diubah di sini."
           onClose={() => setModal('')}
           footer={
             drawerTab === 'form' ? (
               <div className="footer-actions" style={{ width: '100%' }}>
-                <button type="button" className="btn-secondary" onClick={() => setModal('')}>Batal</button>
-                <button type="button" className="btn-primary" onClick={saveStock}>
-                  <CheckCircle2 size={16} /> Simpan Penambahan Stok
+                <button type="button" className="btn-secondary" onClick={() => setModal('')} disabled={saving}>Batal</button>
+                <button type="button" className="btn-primary" onClick={saveStock} disabled={saving}>
+                  <CheckCircle2 size={16} /> {saving ? 'Menyimpan…' : 'Simpan Penambahan Stok'}
                 </button>
               </div>
             ) : (
@@ -1421,11 +1780,20 @@ export function AdminMedicinesPage() {
               {/* CARD RINGKASAN OBAT TERPILIH */}
               <label style={{ display: 'block', marginBottom: '16px' }}>
                 <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Pilih Obat Terdaftar</span>
-                <select style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }} value={stockForm.medicine_id} onChange={(e) => setStockForm({ ...stockForm, medicine_id: e.target.value })}>
-                  <option value="">-- Pilih Obat --</option>
-                  {medicines.map((m) => <option key={m.id} value={m.id}>{m.name} (OBT-{String(m.id).padStart(4, '0')} • {m.category})</option>)}
-                </select>
+                <input
+                  type="text"
+                  placeholder="Ketik nama obat..."
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                  value={stockForm.medicine_name}
+                  onChange={(e) => setStockForm({ ...stockForm, medicine_name: e.target.value })}
+                />
               </label>
+
+              {!selectedAdd && stockForm.medicine_name && (
+                <div style={{ marginBottom: '16px', padding: '10px 12px', borderRadius: '8px', background: '#fff7ed', border: '1px solid #fed7aa', fontSize: '12px', color: '#9a3412' }}>
+                  Obat belum terdaftar. Tutup drawer ini dan gunakan menu <strong>Tambah Obat</strong> untuk membuat obat baru.
+                </div>
+              )}
 
               {selectedAdd && (
                 <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '10px', border: '1px solid #e2e8f0', marginBottom: '20px' }}>
@@ -1454,13 +1822,13 @@ export function AdminMedicinesPage() {
               {/* FIELD INPUT FORM */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                 <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>Jumlah Masuk <span style={{ color: '#ef4444' }}>*</span></span>
-                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Min. 1 {selectedAdd?.form || 'Satuan'}</span>
+                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Min. 1 {selectedAdd?.form || stockForm.form || 'Satuan'}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '18px' }}>
                 <button type="button" onClick={() => setStockForm({...stockForm, quantity: Math.max(1, stockForm.quantity - 1)})} style={{ width: '40px', height: '40px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '18px', cursor: 'pointer' }}>-</button>
                 <input type="number" min="1" value={stockForm.quantity} onChange={(e) => setStockForm({...stockForm, quantity: Math.max(1, Number(e.target.value))})} style={{ flex: 1, textAlign: 'center', height: '40px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 700 }} />
                 <button type="button" onClick={() => setStockForm({...stockForm, quantity: stockForm.quantity + 1})} style={{ width: '40px', height: '40px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '18px', cursor: 'pointer' }}>+</button>
-                <span style={{ fontWeight: 600, color: '#475569', background: '#f1f5f9', padding: '10px 14px', borderRadius: '8px' }}>{selectedAdd?.form || 'Satuan'}</span>
+                <span style={{ fontWeight: 600, color: '#475569', background: '#f1f5f9', padding: '10px 14px', borderRadius: '8px' }}>{selectedAdd?.form || stockForm.form || 'Satuan'}</span>
               </div>
 
               <label style={{ display: 'block', marginBottom: '18px' }}>
@@ -1491,28 +1859,25 @@ export function AdminMedicinesPage() {
                 <textarea placeholder="Contoh: Pengadaan rutin poliklinik..." style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', minHeight: '60px' }} value={stockForm.notes} onChange={(e) => setStockForm({ ...stockForm, notes: e.target.value })} />
               </label>
 
-              {/* CARD FOTO OBAT */}
-              <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0', marginBottom: '20px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>FOTO OBAT</span>
-                <div className="image-upload-wrapper">
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                    <div className="image-preview-sm">
-                      {selectedAdd?.image_url ? <img src={selectedAdd.image_url} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Pill size={24} />}
+              {/* FOTO OBAT (READ-ONLY) */}
+              {selectedAdd && (
+                <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0', marginBottom: '20px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>FOTO OBAT</span>
+                  <div className="image-upload-wrapper">
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                      <div className="image-preview-sm">
+                        {selectedAdd.image_url ? <img src={selectedAdd.image_url} alt="Foto obat" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Pill size={24} />}
+                      </div>
+                      <span style={{ fontSize: '9px', fontWeight: 700, color: '#64748b' }}>
+                        {selectedAdd.image_url ? 'Foto Aktif' : 'Belum Ada Foto'}
+                      </span>
                     </div>
-                    {selectedAdd?.image_url && <span style={{ fontSize: '9px', fontWeight: 700, color: '#059669', background: '#ecfdf5', padding: '2px 6px', borderRadius: '4px' }}>Foto Aktif</span>}
-                  </div>
-                  <div className="image-upload-info" style={{ flex: 1 }}>
-                    <label className="btn-image" style={{ cursor: 'pointer' }}>
-                      <Upload size={14} /> {selectedAdd?.image_url ? 'Ganti Foto' : 'Unggah Foto'}
-                      <input type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        if (file && file.size > 2 * 1024 * 1024) toast.error('Ukuran file maksimal 2MB.')
-                      }} />
-                    </label>
-                    <p>Format JPG, PNG, atau WEBP (Maks. 2MB)</p>
+                    <p style={{ margin: 0, fontSize: '11px', color: '#64748b' }}>
+                      Foto diubah melalui menu Edit Informasi Obat. Penambahan stok tidak mengubah foto.
+                    </p>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* BOX KALKULASI STOK OTOMATIS */}
               {selectedAdd && (

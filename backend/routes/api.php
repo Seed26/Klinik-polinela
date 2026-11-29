@@ -27,6 +27,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/queues', [AdminController::class, 'getQueues']);
         Route::post('/queues', [AdminController::class, 'storeQueue']);
         Route::patch('/queues/{id}/status', [AdminController::class, 'updateQueueStatus']);
+        Route::patch('/queues/{id}/complete', [AdminController::class, 'completeQueue'])->whereNumber('id');
         Route::post('/queues/{id}/call', [AdminController::class, 'callQueue']);
         Route::delete('/queues/{id}', [AdminController::class, 'deleteQueue']);
         Route::get('/patients', [AdminController::class, 'getPatients']);
@@ -42,6 +43,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/medicines/{id}', [AdminController::class, 'deleteMedicine']);
         Route::get('/medicine-transactions', [AdminController::class, 'getMedicineTransactions']);
         Route::post('/medicine-transactions', [AdminController::class, 'storeMedicineTransaction']);
+        Route::get('/prescriptions', [AdminController::class, 'getPrescriptions']);
         Route::get('/notifications', [AdminController::class, 'getNotifications']);
         Route::post('/notifications', [AdminController::class, 'storeNotification']);
     });
@@ -54,6 +56,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/patient-history/{patientId}', [DoctorController::class, 'getPatientHistory']);
         Route::get('/medicines/available', [DoctorController::class, 'getAvailableMedicines']);
         Route::get('/records', [DoctorController::class, 'getRecords']);
+        Route::get('/notifications', [DoctorController::class, 'getNotifications']);
+        Route::patch('/notifications/{id}/read', [DoctorController::class, 'markNotificationAsRead'])->whereNumber('id');
     });
 
     // Patient API Routes

@@ -4,11 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\DoctorProfile;
 use App\Models\DoctorSchedule;
+use App\Models\MedicalRecord;
 use App\Models\Medicine;
 use App\Models\MedicineTransaction;
 use App\Models\Notification;
 use App\Models\NotificationRecipient;
 use App\Models\PatientProfile;
+use App\Models\Prescription;
+use App\Models\PrescriptionItem;
 use App\Models\Queue;
 use App\Models\User;
 use Carbon\Carbon;
@@ -16,7 +19,9 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AdminController extends Controller
 {
@@ -35,6 +40,7 @@ class AdminController extends Controller
             'total_patients' => PatientProfile::count(),
             'today_patients' => $dayQueues->pluck('patient_profile_id')->unique()->count(),
             'today_queues' => $dayQueues->count(),
+            'confirmation_queues' => $dayQueues->where('status', 'Menunggu Konfirmasi')->count(),
             'waiting_queues' => $dayQueues->where('status', 'Menunggu')->count(),
             'processing_queues' => $dayQueues->where('status', 'Diperiksa')->count(),
             'completed_queues' => $dayQueues->where('status', 'Selesai')->count(),
@@ -80,7 +86,16 @@ class AdminController extends Controller
         }
 
         if ($request->has('status') && $request->status && $request->status !== 'Semua') {
-            $query->where('status', $request->status);
+            $validatedStatus = $request->validate([
+                'status' => Rule::in([
+                    'Menunggu Konfirmasi',
+                    'Menunggu',
+                    'Diperiksa',
+                    'Selesai',
+                    'Dibatalkan',
+                ]),
+            ]);
+            $query->where('status', $validatedStatus['status']);
         }
 
         if ($request->has('search') && $request->search) {
@@ -141,7 +156,7 @@ class AdminController extends Controller
                     ...$validated,
                     'queue_number' => 'A-'.str_pad((string) ($lastQueue + 1), 3, '0', STR_PAD_LEFT),
                     'estimated_time' => Carbon::now()->format('H:i:s'),
-                    'status' => 'Menunggu',
+                    'status' => 'Menunggu Konfirmasi',
                 ]);
             });
         } catch (QueryException $exception) {
@@ -173,15 +188,30 @@ class AdminController extends Controller
      */
     public function updateQueueStatus(Request $request, $id)
     {
-        $request->validate([
-            'status' => 'required|in:Menunggu,Diperiksa,Selesai,Dibatalkan',
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(['Menunggu', 'Diperiksa'])],
         ]);
 
-        $queue = Queue::findOrFail($id);
+        $allowedTransitions = [
+            'Menunggu Konfirmasi' => ['Menunggu'],
+            'Menunggu' => ['Diperiksa'],
+        ];
 
         try {
-            $queue->status = $request->status;
-            $queue->save();
+            $queue = DB::transaction(function () use ($id, $validated, $allowedTransitions) {
+                $queue = Queue::whereKey($id)->lockForUpdate()->firstOrFail();
+
+                if (! in_array($validated['status'], $allowedTransitions[$queue->status] ?? [], true)) {
+                    throw ValidationException::withMessages([
+                        'status' => ["Transisi dari {$queue->status} ke {$validated['status']} tidak diizinkan."],
+                    ]);
+                }
+
+                $queue->status = $validated['status'];
+                $queue->save();
+
+                return $queue;
+            });
         } catch (QueryException $exception) {
             if ($this->isUniqueConstraintViolation($exception)) {
                 return response()->json([
@@ -198,6 +228,119 @@ class AdminController extends Controller
             'message' => 'Status antrean berhasil diperbarui.',
             'data' => $queue,
         ]);
+    }
+
+    /**
+     * Selesaikan antrean setelah obat diberikan Admin/Perawat.
+     *
+     * Pengurangan stok dan pencatatan mutasi terjadi di sini, bukan saat Dokter
+     * menyimpan pemeriksaan. Jumlah yang diberikan dapat berbeda dari resep dan
+     * disimpan pada item_resep.quantity_given.
+     */
+    public function completeQueue(Request $request, $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'items' => 'nullable|array',
+            'items.*.prescription_item_id' => 'required_with:items|integer|exists:item_resep,id',
+            'items.*.quantity_given' => 'required_with:items|integer|min:0',
+        ]);
+
+        return DB::transaction(function () use ($validated, $id) {
+            $queue = Queue::whereKey($id)->lockForUpdate()->firstOrFail();
+
+            if ($queue->status === 'Selesai') {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Antrean sudah selesai. Tidak ada perubahan stok.',
+                    'data' => $queue,
+                ]);
+            }
+
+            if ($queue->status !== 'Diperiksa') {
+                throw ValidationException::withMessages([
+                    'queue_id' => ['Hanya antrean dalam pemeriksaan yang dapat diselesaikan.'],
+                ]);
+            }
+
+            $record = MedicalRecord::where('queue_id', $queue->id)->first();
+            $prescription = $record
+                ? Prescription::where('medical_record_id', $record->id)->first()
+                : null;
+            $submitted = collect($validated['items'] ?? [])->keyBy('prescription_item_id');
+
+            if (! $prescription && $submitted->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'items' => ['Antrean ini tidak memiliki resep yang dapat diselesaikan.'],
+                ]);
+            }
+
+            if ($prescription) {
+                $items = PrescriptionItem::where('prescription_id', $prescription->id)
+                    ->with('medicine')
+                    ->get();
+
+                foreach ($submitted->keys() as $itemId) {
+                    if (! $items->contains('id', (int) $itemId)) {
+                        throw ValidationException::withMessages([
+                            'items' => ['Item resep tidak sesuai dengan resep pasien ini.'],
+                        ]);
+                    }
+                }
+
+                if ($submitted->count() !== $items->count()) {
+                    throw ValidationException::withMessages([
+                        'items' => ['Jumlah obat yang diberikan wajib diisi untuk setiap item resep.'],
+                    ]);
+                }
+
+                foreach ($items as $item) {
+                    $quantityGiven = (int) $submitted->get($item->id)['quantity_given'];
+
+                    $medicine = Medicine::lockForUpdate()->findOrFail($item->medicine_id);
+
+                    if ($quantityGiven > $item->quantity) {
+                        throw ValidationException::withMessages([
+                            'items' => ["Jumlah yang diberikan untuk {$medicine->name} tidak boleh melebihi jumlah resep ({$item->quantity})."],
+                        ]);
+                    }
+
+                    if ($quantityGiven > 0) {
+                        if ($medicine->stock < $quantityGiven) {
+                            throw ValidationException::withMessages([
+                                'items' => ["Stok {$medicine->name} tidak mencukupi (tersedia: {$medicine->stock}, diberikan: {$quantityGiven})."],
+                            ]);
+                        }
+
+                        $stockBefore = $medicine->stock;
+                        $medicine->stock -= $quantityGiven;
+                        $medicine->save();
+
+                        MedicineTransaction::create([
+                            'medicine_id' => $medicine->id,
+                            'type' => 'keluar',
+                            'quantity' => $quantityGiven,
+                            'stock_before' => $stockBefore,
+                            'stock_after' => $medicine->stock,
+                            'reference_type' => 'antrean_selesai',
+                            'reference_id' => (string) $queue->id,
+                            'notes' => 'Resep '.$prescription->prescription_code.': diberikan '.$quantityGiven.' dari '.$item->quantity.'.',
+                        ]);
+                    }
+
+                    $item->quantity_given = $quantityGiven;
+                    $item->save();
+                }
+            }
+
+            $queue->status = 'Selesai';
+            $queue->save();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Antrean selesai. Stok obat dan mutasi berhasil dicatat.',
+                'data' => $queue->load('medicalRecord.prescription.items.medicine'),
+            ]);
+        });
     }
 
     /**
@@ -292,7 +435,9 @@ class AdminController extends Controller
                 ->orWhere('category', 'like', "%{$s}%");
         }
 
-        $medicines = $query->orderBy('name', 'asc')->get();
+        $medicines = $query->orderBy('name', 'asc')->get()
+            ->map(fn (Medicine $medicine) => $this->medicinePayload($medicine))
+            ->values();
 
         return response()->json([
             'success' => true,
@@ -314,17 +459,33 @@ class AdminController extends Controller
             'description' => 'nullable|string',
             'dosage' => 'nullable|string',
             'side_effects' => 'nullable|string',
-            'image_url' => 'nullable|string',
+            'image' => 'nullable|file|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $validated['min_stock_alert'] = $validated['min_stock_alert'] ?? 10;
 
-        $medicine = Medicine::create($validated);
+        $imagePath = null;
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store('medicine-images', 'public');
+            $validated['image_url'] = $imagePath;
+        }
+
+        unset($validated['image']);
+
+        try {
+            $medicine = Medicine::create($validated);
+        } catch (\Throwable $exception) {
+            if ($imagePath && Storage::disk('public')->exists($imagePath)) {
+                Storage::disk('public')->delete($imagePath);
+            }
+
+            throw $exception;
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Obat berhasil ditambahkan.',
-            'data' => $medicine,
+            'data' => $this->medicinePayload($medicine),
         ], 201);
     }
 
@@ -344,18 +505,72 @@ class AdminController extends Controller
             'description' => 'nullable|string',
             'dosage' => 'nullable|string',
             'side_effects' => 'nullable|string',
-            'image_url' => 'nullable|string',
+            'image' => 'nullable|file|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $validated['min_stock_alert'] = $validated['min_stock_alert'] ?? $medicine->min_stock_alert ?? 10;
 
-        $medicine->update($validated);
+        $oldImagePath = $medicine->image_url;
+        $newImagePath = null;
+        if ($request->hasFile('image')) {
+            $newImagePath = $request->file('image')->store('medicine-images', 'public');
+            $validated['image_url'] = $newImagePath;
+        }
+
+        unset($validated['image']);
+
+        try {
+            $medicine->update($validated);
+        } catch (\Throwable $exception) {
+            if ($newImagePath && Storage::disk('public')->exists($newImagePath)) {
+                Storage::disk('public')->delete($newImagePath);
+            }
+
+            throw $exception;
+        }
+
+        if ($newImagePath && $oldImagePath && $oldImagePath !== $newImagePath
+            && ! str_starts_with($oldImagePath, 'data:')
+            && Storage::disk('public')->exists($oldImagePath)) {
+            Storage::disk('public')->delete($oldImagePath);
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Data obat berhasil diperbarui.',
-            'data' => $medicine,
+            'data' => $this->medicinePayload($medicine->refresh()),
         ]);
+    }
+
+    /**
+     * Payload obat dengan URL gambar siap tampil.
+     */
+    private function medicinePayload(Medicine $medicine): array
+    {
+        $data = $medicine->toArray();
+        $data['image_url'] = $this->medicineImageUrl($medicine->image_url);
+
+        return $data;
+    }
+
+    /**
+     * Mengubah path storage menjadi URL public. Data base64 lama dikembalikan apa adanya.
+     */
+    private function medicineImageUrl(?string $path): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+
+        if (str_starts_with($path, 'data:') || str_contains($path, '://')) {
+            return $path;
+        }
+
+        if (str_starts_with($path, '/storage/')) {
+            $path = substr($path, strlen('/storage/'));
+        }
+
+        return Storage::disk('public')->url($path);
     }
 
     /**
@@ -369,6 +584,26 @@ class AdminController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Obat berhasil dihapus.',
+        ]);
+    }
+
+    /**
+     * Daftar resep dokter yang perlu diterima/diverifikasi Admin atau Perawat.
+     */
+    public function getPrescriptions(): JsonResponse
+    {
+        $prescriptions = Prescription::with([
+            'medicalRecord.queue.patientProfile.user',
+            'medicalRecord.doctorProfile.user',
+            'items.medicine',
+        ])
+            ->latest()
+            ->limit(100)
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $prescriptions,
         ]);
     }
 
@@ -390,19 +625,83 @@ class AdminController extends Controller
 
     /**
      * Record an incoming or outgoing medicine stock movement.
+     * Support both existing medicine (via medicine_id) and new medicine creation
+     * when medicine_id is not provided together with name, category, and form.
      */
     public function storeMedicineTransaction(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'medicine_id' => ['required', 'integer', 'exists:obat,id'],
+            'medicine_id' => ['nullable', 'integer', 'exists:obat,id'],
+            'is_new' => ['nullable', 'boolean'],
+            'name' => ['nullable', 'string', 'max:150'],
+            'category' => ['nullable', 'string', 'max:100'],
+            'form' => ['nullable', 'string', 'max:50'],
+            'stock' => ['nullable', 'integer', 'min:0'],
+            'min_stock_alert' => ['nullable', 'integer', 'min:0'],
             'type' => ['required', 'in:masuk,keluar'],
             'quantity' => ['required', 'integer', 'min:1'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $transaction = DB::transaction(function () use ($validated) {
-            $medicine = Medicine::query()->lockForUpdate()->findOrFail($validated['medicine_id']);
-            $stockBefore = $medicine->stock;
+            // --- CASE 1: Obat sudah ada (medicine_id diberikan) ---
+            if (! empty($validated['medicine_id'])) {
+                $medicine = Medicine::query()->lockForUpdate()->findOrFail($validated['medicine_id']);
+                $stockBefore = $medicine->stock;
+                $quantity = $validated['quantity'];
+
+                if ($validated['type'] === 'keluar' && $stockBefore < $quantity) {
+                    return null;
+                }
+
+                $medicine->stock = $validated['type'] === 'masuk'
+                    ? $stockBefore + $quantity
+                    : $stockBefore - $quantity;
+                $medicine->save();
+
+                return MedicineTransaction::create([
+                    'medicine_id' => $medicine->id,
+                    'type' => $validated['type'],
+                    'quantity' => $quantity,
+                    'stock_before' => $stockBefore,
+                    'stock_after' => $medicine->stock,
+                    'reference_type' => 'admin',
+                    'reference_id' => (string) auth()->id(),
+                    'notes' => $validated['notes'] ?? null,
+                ])->load('medicine');
+            }
+
+            // --- CASE 2: Obat baru (tidak ada medicine_id, dilengkapi name/category/form) ---
+            // Pastikan data wajib ada untuk membuat obat baru
+            $name = $validated['name'] ?? '';
+            $category = $validated['category'] ?? '';
+            $form = $validated['form'] ?? '';
+
+            if (! $name || ! $category || ! $form) {
+                throw ValidationException::withMessages([
+                    'name' => ['Nama, kategori, dan satuan/form obat wajib diisi untuk obat baru.'],
+                ]);
+            }
+
+            // Cek apakah obat dengan nama case-insensitive (trim) sudah ada → gunakan yang ada
+            $existing = Medicine::whereRaw('LOWER(TRIM(name)) = ?', [strtolower(trim($name))])
+                ->lockForUpdate()
+                ->first();
+            if ($existing) {
+                $medicine = $existing;
+                $stockBefore = $medicine->stock;
+            } else {
+                // Buat obat baru
+                $medicine = Medicine::create([
+                    'name' => $name,
+                    'category' => $category,
+                    'form' => $form,
+                    'stock' => $validated['stock'] ?? 0,
+                    'min_stock_alert' => $validated['min_stock_alert'] ?? 10,
+                ]);
+                $stockBefore = $medicine->stock; // 0
+            }
+
             $quantity = $validated['quantity'];
 
             if ($validated['type'] === 'keluar' && $stockBefore < $quantity) {
