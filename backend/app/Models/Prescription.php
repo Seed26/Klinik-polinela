@@ -14,7 +14,6 @@ class Prescription extends Model
     protected $fillable = [
         'prescription_code',
         'medical_record_id',
-        'status',
         'dispensed_at',
     ];
 

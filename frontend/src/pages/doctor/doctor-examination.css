@@ -1,0 +1,528 @@
+/* Full-page examination layout for Portal Dokter — scoped to avoid changing other pages. */
+
+.doctor-exam-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+}
+
+.doctor-exam-header {
+  background: #FFFFFF;
+  border: 1px solid #D6E6F5;
+  border-radius: 18px;
+  padding: 22px 24px;
+  box-shadow: 0 4px 14px rgba(10, 88, 156, 0.05);
+}
+
+.doctor-exam-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.doctor-exam-title { flex: 1; min-width: 0; }
+
+.doctor-exam-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #0A589C;
+}
+
+.doctor-exam-title h1 {
+  margin: 5px 0 4px;
+  font-size: 23px;
+  font-weight: 800;
+  color: #17324D;
+}
+
+.doctor-exam-title p {
+  margin: 0;
+  max-width: 760px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #64748B;
+}
+
+.doctor-exam-queue-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.doctor-exam-queue-chip strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0A589C;
+}
+
+.doctor-exam-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #FFF7ED;
+  color: #B45309;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.doctor-exam-status.is-active {
+  background: #ECFDF5;
+  color: #047857;
+}
+
+.doctor-exam-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid #EEF4F9;
+}
+
+.doctor-exam-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #0A589C;
+  color: #FFFFFF;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.doctor-exam-identity-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 190px;
+}
+
+.doctor-exam-identity-main > span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94A3B8;
+}
+
+.doctor-exam-identity-main strong {
+  font-size: 16px;
+  color: #17324D;
+  font-weight: 800;
+}
+
+.doctor-exam-identity-main small { font-size: 12px; color: #64748B; }
+
+.doctor-exam-identity-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 22px;
+  flex: 1;
+  min-width: 0;
+}
+
+.doctor-exam-identity-item {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: center;
+}
+
+.doctor-exam-identity-item svg { grid-row: span 2; color: #0A589C; }
+.doctor-exam-identity-item span { font-size: 10px; color: #94A3B8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.doctor-exam-identity-item strong { font-size: 13px; color: #17324D; font-weight: 700; overflow-wrap: anywhere; }
+
+.doctor-exam-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.doctor-exam-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid #D6E6F5;
+  background: #F8FBFE;
+  color: #0A589C;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.doctor-exam-back-btn:hover:not(:disabled),
+.doctor-exam-back-btn:focus-visible:not(:disabled) {
+  background: #EAF4FB;
+  border-color: #B6D8F0;
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.doctor-exam-back-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.doctor-exam-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.doctor-exam-side { min-width: 0; }
+
+.exam-card {
+  background: #FFFFFF;
+  border: 1px solid #D6E6F5;
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: 0 4px 14px rgba(10, 88, 156, 0.04);
+}
+
+.exam-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.exam-card-head h2 {
+  margin: 0 0 3px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #17324D;
+}
+
+.exam-card-head p { margin: 0; font-size: 12px; color: #64748B; }
+
+.exam-card-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.exam-card-icon.blue { background: #EAF4FB; color: #0A589C; }
+.exam-card-icon.mint { background: #ECFDF5; color: #047857; }
+.exam-card-icon.violet { background: #F5F3FF; color: #6D28D9; }
+.exam-card-icon.orange { background: #FFF7ED; color: #C2410C; }
+
+.exam-field { display: block; min-width: 0; margin-bottom: 14px; }
+.exam-field:last-child { margin-bottom: 0; }
+
+.exam-label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748B;
+}
+
+.exam-input,
+.exam-select,
+.exam-textarea {
+  width: 100%;
+  border: 1px solid #D6E6F5;
+  border-radius: 10px;
+  background: #F8FBFE;
+  color: #17324D;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.exam-input,
+.exam-select { height: 42px; padding: 0 12px; }
+
+.exam-textarea { min-height: 92px; padding: 11px 12px; resize: vertical; line-height: 1.55; }
+
+.exam-input:focus,
+.exam-select:focus,
+.exam-textarea:focus {
+  border-color: #0A589C;
+  box-shadow: 0 0 0 3px rgba(10, 88, 156, 0.1);
+  background: #FFFFFF;
+}
+
+.exam-field-grid { display: grid; gap: 12px; }
+.exam-field-grid-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.exam-prescription-detail { grid-template-columns: 120px minmax(0, 1fr); }
+
+.exam-empty {
+  padding: 16px;
+  border: 1px dashed #BFD5E8;
+  border-radius: 10px;
+  background: #F8FBFE;
+  color: #64748B;
+  font-size: 12px;
+  text-align: center;
+}
+
+.exam-prescription-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+
+.exam-prescription-item {
+  border: 1px solid #D6E6F5;
+  border-radius: 12px;
+  padding: 14px;
+  background: #F8FBFE;
+}
+
+.exam-prescription-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.exam-prescription-head strong { font-size: 12px; color: #334155; }
+
+.exam-remove {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: #FEE2E2;
+  color: #DC2626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.exam-add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px dashed #94A3B8;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #0A589C;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.exam-add-button:hover,
+.exam-add-button:focus-visible { background: #F8FBFE; outline: none; }
+
+.exam-summary-card { position: sticky; top: 78px; }
+.exam-summary-card h2 { margin: 0 0 16px; font-size: 15px; font-weight: 800; color: #17324D; }
+
+.exam-summary-list { margin: 0 0 16px; display: flex; flex-direction: column; gap: 12px; }
+.exam-summary-list div { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #EEF4F9; }
+.exam-summary-list div:last-child { border-bottom: none; padding-bottom: 0; }
+.exam-summary-list dt { font-size: 11px; color: #94A3B8; font-weight: 700; }
+.exam-summary-list dd { margin: 0; font-size: 12px; color: #17324D; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+
+.exam-summary-note {
+  display: flex;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: #EAF4FB;
+  color: #0A589C;
+  font-size: 11px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.exam-summary-note svg { flex-shrink: 0; margin-top: 1px; }
+
+.exam-submit,
+.exam-cancel {
+  width: 100%;
+  height: 42px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.exam-submit {
+  border: none;
+  background: #0A589C;
+  color: #FFFFFF;
+  box-shadow: 0 4px 10px rgba(10, 88, 156, 0.18);
+}
+
+.exam-submit:hover:not(:disabled),
+.exam-submit:focus-visible:not(:disabled) { background: #084A81; outline: none; }
+
+.exam-cancel {
+  margin-top: 9px;
+  border: 1px solid #D6E6F5;
+  background: #FFFFFF;
+  color: #64748B;
+}
+
+.exam-submit:disabled,
+.exam-cancel:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.exam-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 40, 65, 0.45);
+}
+
+.exam-modal {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  background: #FFFFFF;
+  border-radius: 18px;
+  box-shadow: 0 20px 45px rgba(15, 40, 65, 0.22);
+}
+
+.exam-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 22px;
+  border-bottom: 1px solid #EEF4F9;
+}
+
+.exam-modal-head > div:nth-child(2) { flex: 1; min-width: 0; }
+.exam-modal-head h2 { margin: 0 0 3px; font-size: 16px; font-weight: 800; color: #17324D; }
+.exam-modal-head p { margin: 0; font-size: 12px; color: #64748B; }
+
+.exam-modal-close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #D6E6F5;
+  border-radius: 9px;
+  background: #FFFFFF;
+  color: #64748B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.exam-modal-body { padding: 20px 22px; }
+
+.exam-search { position: relative; }
+.exam-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94A3B8; }
+.exam-search .exam-input { padding-left: 36px; }
+
+.exam-medicine-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 230px;
+  overflow-y: auto;
+  margin: 6px 0 16px;
+}
+
+.exam-medicine-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #D6E6F5;
+  border-radius: 10px;
+  background: #FFFFFF;
+  text-align: left;
+  cursor: pointer;
+}
+
+.exam-medicine-option.is-selected { border-color: #0A589C; background: #EAF4FB; }
+.exam-medicine-option strong { display: block; font-size: 13px; color: #17324D; }
+.exam-medicine-option small { display: block; margin-top: 2px; font-size: 11px; color: #64748B; }
+
+.exam-stock-chip {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #EAF4FB;
+  color: #0A589C;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.exam-modal-fields { grid-template-columns: 120px minmax(0, 1fr); }
+
+.exam-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 22px;
+  border-top: 1px solid #EEF4F9;
+}
+
+.exam-modal-footer .exam-submit,
+.exam-modal-footer .exam-cancel { width: auto; min-width: 150px; margin-top: 0; }
+
+@media (max-width: 1180px) {
+  .doctor-exam-layout { grid-template-columns: minmax(0, 1fr); }
+  .exam-card { padding: 20px; }
+}
+
+@media (max-width: 1024px) {
+  .doctor-exam-layout { grid-template-columns: minmax(0, 1fr); }
+  .doctor-exam-side { order: -1; }
+  .exam-summary-card { position: static; }
+  .exam-summary-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 768px) {
+  .doctor-exam-header { padding: 18px; }
+  .doctor-exam-header-top { flex-wrap: wrap; }
+  .doctor-exam-title { flex-basis: 100%; }
+  .doctor-exam-queue-chip { flex-direction: row; align-items: center; width: 100%; justify-content: flex-start; }
+  .doctor-exam-identity { flex-wrap: wrap; }
+  .doctor-exam-identity-grid { flex-basis: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exam-card { padding: 18px; }
+  .exam-field-grid-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exam-modal-footer { flex-direction: column; }
+  .exam-modal-footer .exam-submit,
+  .exam-modal-footer .exam-cancel { width: 100%; }
+}
+
+@media (max-width: 560px) {
+  .doctor-exam-title { flex-basis: 100%; }
+  .doctor-exam-title h1 { font-size: 20px; }
+  .doctor-exam-identity-grid { grid-template-columns: minmax(0, 1fr); }
+  .exam-field-grid-three,
+  .exam-prescription-detail,
+  .exam-modal-fields,
+  .exam-summary-list { grid-template-columns: minmax(0, 1fr); }
+  .exam-modal-backdrop { padding: 10px; }
+  .exam-modal { max-height: calc(100vh - 20px); }
+  .exam-modal-head,
+  .exam-modal-body,
+  .exam-modal-footer { padding-left: 16px; padding-right: 16px; }
+}

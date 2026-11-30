@@ -23,41 +23,64 @@ git clone <URL-REPOSITORY>
 cd <FOLDER-REPOSITORY>
 ```
 
-## Menjalankan backend Laravel
+## Menjalankan Aplikasi
 
+Berikut adalah panduan lengkap untuk menjalankan proyek Klinik Polinela di lingkungan lokal Anda (pastikan MySQL/MariaDB sudah aktif, misalnya melalui XAMPP atau Laragon):
+
+### 1. Menjalankan Backend Laravel
+Buka terminal baru di root proyek, lalu masuk ke folder `backend`:
 ```bash
 cd backend
 composer install
-cp .env.example .env
-php artisan key:generate
 ```
-
-Pada Windows PowerShell, gunakan `Copy-Item .env.example .env` sebagai pengganti `cp`.
-
-Buat database kosong untuk development. Isi konfigurasi koneksi MySQL/MariaDB lokal di `backend/.env` (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`). Jangan mengunggah atau membagikan `.env`.
-
+Jika file `backend/.env` belum ada, salin dari `.env.example`:
 ```bash
-php artisan migrate
+cp .env.example .env
+```
+*(Atau gunakan `Copy-Item .env.example .env` di PowerShell).*
+
+Pastikan konfigurasi database di `backend/.env` sudah sesuai dengan database lokal Anda:
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=klinik_polinela
+DB_USERNAME=root
+DB_PASSWORD=
+```
+*(Jangan pernah mengubah, menghapus, atau mengunggah file `.env` ke Git).*
+
+Jalankan server backend Laravel:
+```bash
 php artisan serve --host=127.0.0.1 --port=8000
 ```
+Backend akan berjalan di `http://127.0.0.1:8000`.
 
-Migration membuat struktur tabel, bukan data klinis. Hindari `migrate:fresh` pada database berisi data penting. **Seeder saat ini belum aman untuk dibagikan/dijalankan** karena memuat akun berkredensial tetap dan data contoh; jangan jalankan `db:seed` sebelum data tersebut ditinjau dan diganti dengan data uji aman yang disepakati tim.
-
-## Menjalankan frontend React + Vite
-
-Di terminal lain dari root project:
-
+### 2. Menjalankan Frontend React + Vite
+Buka terminal terpisah lainnya dari root proyek, lalu masuk ke folder `frontend`:
 ```bash
 cd frontend
-npm ci
-npm run dev -- --host 127.0.0.1 --port 5173
+npm install
+npm run dev
 ```
+Frontend akan berjalan di `http://localhost:5173`.
 
-Buka `http://127.0.0.1:5173`. API default frontend menunjuk ke `http://127.0.0.1:8000/api`. Untuk alamat lain, buat `frontend/.env.local` dengan `VITE_API_BASE_URL=http://HOST:PORT/api`. File `.env.local` bersifat lokal dan tidak boleh dikomit.
+### 3. Akses Halaman Utama
+- **Landing Page Publik:** `http://localhost:5173/` (halaman informasi klinik, profil, jadwal, dan peta lokasi untuk umum/pasien).
+- **Portal Login Staf (Admin & Dokter):** `http://localhost:5173/login` (halaman masuk khusus Administrator dan Dokter Klinik).
 
 ## Akun pengujian
 
-Belum ada akun uji yang disetujui untuk dibagikan. Jangan gunakan kredensial seeder default di lingkungan bersama atau produksi. Buat akun development lokal dengan cara yang disetujui tim.
+Gunakan akun berikut untuk login **manual** di `http://localhost:5173/login` (pintasan demo sudah dihapus dari halaman login):
+
+| Role | Email / Identitas Akun | Kata Sandi | Dashboard setelah login |
+|---|---|---|---|
+| Admin | `admin.demo@example.test` | `change-me-local` | `/admin` |
+| Dokter | `doctor.demo@example.test` | `change-me-local` | `/doctor` |
+
+Akun Admin dan Dokter lain yang sudah ada di database lokal (`admin@klinik.test`, `adminklinik@polinela.ac.id`, `dokter.demo@example.test`, `dr.dian@polinela.ac.id`) tidak dibagikan kata sandinya dan tidak diubah.
+
+> Kredensial ini hanya untuk pengembangan lokal. Jangan gunakan di lingkungan bersama atau produksi, dan jangan mengunggah kredensial produksi ke repository.
 
 ## Pengujian
 

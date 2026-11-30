@@ -5,10 +5,24 @@ namespace App\Http\Controllers;
 use App\Models\PatientProfile;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
+    /**
+     * Payload akun yang konsisten untuk semua respons autentikasi/profil.
+     */
+    private function profilePayload(User $user): array
+    {
+        $data = $user->toArray();
+        $data['photo_url'] = $user->photo ? Storage::disk('public')->url($user->photo) : null;
+
+        return $data;
+    }
+
     /**
      * Login cerdas: menerima Email, NIM, NIP, atau username staf.
      */
@@ -78,7 +92,7 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Login berhasil!',
             'data' => [
-                'user' => $user,
+                'user' => $this->profilePayload($user),
                 'token' => $token,
             ],
         ]);
@@ -124,7 +138,7 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Registrasi berhasil!',
             'data' => [
-                'user' => $user,
+                'user' => $this->profilePayload($user),
                 'token' => $token,
             ],
         ], 201);
@@ -140,7 +154,7 @@ class AuthController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $user,
+            'data' => $this->profilePayload($user),
         ]);
     }
 
@@ -151,29 +165,70 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        $request->validate([
+        $rules = [
             'name' => 'required|string|max:255',
             'phone' => 'nullable|string|max:50',
             'study_program' => 'nullable|string|max:150',
             'age' => 'nullable|integer',
             'allergy_history' => 'nullable|string',
             'bio' => 'nullable|string',
-        ]);
+            'photo' => 'nullable|file|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ];
 
-        $user->name = $request->name;
-        $user->phone = $request->phone ?? $user->phone;
-        $user->save();
+        if ($user->role === 'doctor' && $user->doctorProfile) {
+            $rules['sip_number'] = [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('profil_dokter', 'sip_number')->ignore($user->doctorProfile->id),
+            ];
+            $rules['specialization'] = 'required|string|max:150';
+            $rules['clinic_type'] = 'required|string|max:150';
+        }
 
-        if ($user->role === 'patient' && $user->patientProfile) {
-            $user->patientProfile->update([
-                'study_program' => $request->study_program ?? $user->patientProfile->study_program,
-                'age' => $request->age ?? $user->patientProfile->age,
-                'allergy_history' => $request->allergy_history ?? $user->patientProfile->allergy_history,
-            ]);
-        } elseif ($user->role === 'doctor' && $user->doctorProfile) {
-            $user->doctorProfile->update([
-                'bio' => $request->bio ?? $user->doctorProfile->bio,
-            ]);
+        $validated = $request->validate($rules);
+
+        $oldPhotoPath = $user->photo;
+        $newPhotoPath = null;
+
+        if ($request->hasFile('photo')) {
+            $newPhotoPath = $request->file('photo')->store('profile-photos', 'public');
+            $user->photo = $newPhotoPath;
+        }
+
+        $user->name = $validated['name'];
+        $user->phone = $validated['phone'] ?? $user->phone;
+
+        try {
+            DB::transaction(function () use ($user, $validated) {
+                $user->save();
+
+                if ($user->role === 'patient' && $user->patientProfile) {
+                    $user->patientProfile->update([
+                        'study_program' => $validated['study_program'] ?? $user->patientProfile->study_program,
+                        'age' => $validated['age'] ?? $user->patientProfile->age,
+                        'allergy_history' => $validated['allergy_history'] ?? $user->patientProfile->allergy_history,
+                    ]);
+                } elseif ($user->role === 'doctor' && $user->doctorProfile) {
+                    $user->doctorProfile->update([
+                        'sip_number' => $validated['sip_number'] ?? $user->doctorProfile->sip_number,
+                        'specialization' => $validated['specialization'] ?? $user->doctorProfile->specialization,
+                        'clinic_type' => $validated['clinic_type'] ?? $user->doctorProfile->clinic_type,
+                        'bio' => $validated['bio'] ?? $user->doctorProfile->bio,
+                    ]);
+                }
+            });
+        } catch (\Throwable $exception) {
+            if ($newPhotoPath && Storage::disk('public')->exists($newPhotoPath)) {
+                Storage::disk('public')->delete($newPhotoPath);
+            }
+
+            throw $exception;
+        }
+
+        if ($newPhotoPath && $oldPhotoPath && $oldPhotoPath !== $newPhotoPath
+            && Storage::disk('public')->exists($oldPhotoPath)) {
+            Storage::disk('public')->delete($oldPhotoPath);
         }
 
         $user->load(['doctorProfile', 'patientProfile']);
@@ -181,7 +236,7 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Profil berhasil diperbarui.',
-            'data' => $user,
+            'data' => $this->profilePayload($user),
         ]);
     }
 

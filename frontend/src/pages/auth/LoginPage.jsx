@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import '../auth/auth.css'
-import { ArrowRight, Eye, EyeOff, LockKeyhole, LogOut, Mail, Shield, Stethoscope, UserCheck } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, LockKeyhole, LogOut, Mail, UserCheck } from 'lucide-react'
 import clinicLogo from '../../assets/logo-klinik.png'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -38,11 +38,6 @@ export default function LoginPage() {
     } finally {
       setSubmitting(false)
     }
-  }
-
-  const fillCredentials = (email, pass) => {
-    setIdentifier(email)
-    setPassword(pass)
   }
 
   return (
@@ -132,7 +127,7 @@ export default function LoginPage() {
               autoComplete="username"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="Contoh: adminklinik@polinela.ac.id atau dr.dian@polinela.ac.id"
+              placeholder="Masukkan email atau identitas akun"
               required
             />
           </div>
@@ -173,57 +168,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div style={{
-          marginTop: '22px',
-          padding: '14px',
-          background: '#f8fafc',
-          border: '1px solid #e2e8f0',
-          borderRadius: '9px',
-          fontSize: '12px'
-        }}>
-          <strong style={{ display: 'block', marginBottom: '8px', color: '#2d3748' }}>
-            Pintasan Akses Demo Petugas:
-          </strong>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-            <button
-              type="button"
-              onClick={() => fillCredentials('adminklinik@polinela.ac.id', 'klinik123')}
-              style={{
-                textAlign: 'left',
-                padding: '8px',
-                background: '#fff',
-                border: '1px solid #cbd5e0',
-                borderRadius: '6px',
-                cursor: 'pointer'
-              }}
-            >
-              <div style={{ fontWeight: 600, color: '#0060a9', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <Shield size={13} /> Admin
-              </div>
-              <div style={{ fontSize: '10px', color: '#718096', marginTop: '2px' }}>adminklinik@polinela.ac.id</div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => fillCredentials('dr.dian@polinela.ac.id', 'Dokter123!')}
-              style={{
-                textAlign: 'left',
-                padding: '8px',
-                background: '#fff',
-                border: '1px solid #cbd5e0',
-                borderRadius: '6px',
-                cursor: 'pointer'
-              }}
-            >
-              <div style={{ fontWeight: 600, color: '#2b6cb0', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <Stethoscope size={13} /> Dokter
-              </div>
-              <div style={{ fontSize: '10px', color: '#718096', marginTop: '2px' }}>dr.dian@polinela.ac.id</div>
-            </button>
-          </div>
-        </div>
-
-        <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ marginTop: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Link className="auth-forgot" to="/">← Kembali ke beranda</Link>
           <span style={{ fontSize: '11px', color: '#a0aec0' }}>Klinik Polinela v1.0</span>
         </div>

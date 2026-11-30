@@ -111,9 +111,6 @@
 .landing-nav a:hover { color: var(--c-primary); }
 .landing-nav a:hover::after { right: 0; }
 
-/* ACTIONS */
-.landing-actions { display: flex; align-items: center; gap: 10px; flex: none; }
-
 .landing-login {
   display: inline-flex;
   align-items: center;
@@ -129,14 +126,12 @@
   transition: .2s;
 }
 
-.landing-login-primary,
 .landing-cta {
   background: var(--c-primary);
   color: #fff;
   border-color: var(--c-primary);
 }
 
-.landing-login-primary:hover,
 .landing-cta:hover {
   background: var(--c-primary-hover);
   border-color: var(--c-primary-hover);
@@ -1348,8 +1343,7 @@
 @media (max-width: 800px) {
   .landing-header { height: 68px; padding: 0 20px; }
   .landing-brand img { width: 40px; height: 40px; }
-  .landing-menu-toggle { display: flex; order: 3; }
-  .landing-actions { margin-left: auto; }
+  .landing-menu-toggle { display: flex; order: 3; margin-left: auto; }
 
   .landing-nav {
     position: absolute;
@@ -1426,8 +1420,6 @@
   .landing-brand img { width: 36px; height: 36px; }
   .landing-brand strong { font-size: 9px; }
   .landing-brand small { font-size: 8px; }
-  .landing-login { padding: 8px 10px; font-size: 9px; }
-  .landing-actions { gap: 5px; }
   .landing-menu-toggle { width: 34px; height: 34px; }
 
   .landing-hero { padding: 44px 20px 24px; }

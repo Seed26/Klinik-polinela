@@ -14,6 +14,7 @@ class Notification extends Model
     protected $fillable = [
         'created_by_user_id',
         'title',
+        'category',
         'message',
         'target_role',
     ];

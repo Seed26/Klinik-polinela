@@ -8,6 +8,18 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('clinic-token')
   if (token) config.headers.Authorization = `Bearer ${token}`
+
+  // FormData harus dikirim sebagai multipart dengan boundary dari browser.
+  // Content-Type bawaan application/json dinonaktifkan agar Axios tidak
+  // mengubah FormData menjadi JSON dan browser dapat menentukan boundary.
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    if (typeof config.headers?.set === 'function') {
+      config.headers.set('Content-Type', false)
+    } else {
+      config.headers['Content-Type'] = false
+    }
+  }
+
   return config
 })
 

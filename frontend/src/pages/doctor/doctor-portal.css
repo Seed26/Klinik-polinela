@@ -1,0 +1,525 @@
+/* Halaman Profil Dokter — desain sesuai referensi visual */
+
+.doctor-portal-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: #EAF4FB;
+  min-height: calc(100vh - 64px);
+}
+
+.doctor-portal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.doctor-portal-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #0A589C;
+}
+
+.doctor-portal-head h1 {
+  margin: 6px 0 5px;
+  font-size: 24px;
+  font-weight: 800;
+  color: #17324D;
+}
+
+.doctor-portal-head p {
+  margin: 0;
+  max-width: 640px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #64748B;
+}
+
+/* Profil Dokter: header vertikal & jarak rapat ke kartu (scope khusus profil).
+   Anamnesis memakai .doctor-portal-head yang sama, jadi tidak diubah di sini. */
+.doctor-profile-page {
+  gap: 12px;
+}
+
+.doctor-profile-page .doctor-portal-head {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.doctor-profile-page .doctor-portal-head h1 {
+  margin: 0;
+}
+
+/* ---------- Tab Anamnesis ---------- */
+.doctor-anamnesis-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid #D6E6F5;
+  border-radius: 13px;
+  background: #FFFFFF;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.doctor-anamnesis-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #64748B;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.doctor-anamnesis-tabs button:hover,
+.doctor-anamnesis-tabs button:focus-visible { background: #F1F7FB; color: #0A589C; outline: none; }
+
+.doctor-anamnesis-tabs button.is-active {
+  background: #0A589C;
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(10, 88, 156, 0.2);
+}
+
+.doctor-anamnesis-panel { min-width: 0; }
+
+/* Saat form pemeriksaan dibuka, seluruh area konten dipakai halaman penuh. */
+.doctor-portal-page.is-exam-mode { gap: 0; }
+
+.doctor-portal-page.is-exam-mode > .doctor-portal-head,
+.doctor-portal-page.is-exam-mode > .doctor-anamnesis-tabs {
+  display: none;
+}
+
+/* ---------- Profil ---------- */
+.doctor-profile-wrapper {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.doctor-profile-card {
+  border-radius: 18px;
+  padding: 24px;
+  border: 1px solid #D6E6F5;
+  box-shadow: 0 4px 14px rgba(10, 88, 156, 0.05);
+}
+
+.doctor-profile-card-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  background: #0A3B6C;
+  color: #FFFFFF;
+  border: none;
+}
+
+.doctor-profile-avatar-wrap {
+  position: relative;
+  width: 92px;
+  height: 92px;
+}
+
+.doctor-profile-avatar {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #FFFFFF;
+  color: #0A3B6C;
+  font-size: 34px;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(10, 88, 156, 0.22);
+}
+
+.doctor-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.doctor-profile-camera-icon {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #0A589C;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+  border: 2px solid #0A3B6C;
+  padding: 0;
+  transition: background 0.18s ease;
+}
+
+.doctor-profile-camera-icon:hover,
+.doctor-profile-camera-icon:focus-visible { background: #EFF6FF; outline: none; }
+
+.doctor-profile-card-left h2 {
+  margin: 6px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.doctor-profile-identity-text {
+  margin-top: 2px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 600;
+}
+
+.doctor-profile-card-right {
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.doctor-profile-card-right h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #17324D;
+}
+
+.doctor-profile-display {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+}
+
+.doctor-profile-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #EEF2F7;
+}
+
+.doctor-profile-row span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94A3B8;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.doctor-profile-row strong {
+  font-size: 14px;
+  color: #17324D;
+  word-break: break-word;
+}
+
+.doctor-profile-edit-container {
+  margin-top: 18px;
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* ---------- Edit Profil ---------- */
+.doctor-profile-card-footer {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #EEF2F7;
+}
+
+.doctor-profile-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid #D6E6F5;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #0A589C;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.18s ease;
+}
+
+.doctor-profile-edit:hover,
+.doctor-profile-edit:focus-visible { background: #F4F9FD; outline: none; }
+.doctor-profile-edit:disabled { opacity: 0.6; cursor: default; }
+
+.doctor-profile-loading { margin: 0; font-size: 13px; color: #64748B; }
+
+.doctor-profile-schedules { display: flex; flex-direction: column; gap: 10px; }
+
+.doctor-profile-schedule {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #EEF2F7;
+  border-radius: 11px;
+  background: #F9FCFF;
+}
+
+.doctor-profile-schedule.is-today { border-color: #0A78D2; background: #EFF6FF; }
+
+.doctor-profile-schedule > div { display: flex; align-items: center; gap: 8px; }
+.doctor-profile-schedule strong { font-size: 13px; color: #17324D; }
+
+.doctor-today-tag {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #0A589C;
+  color: #FFFFFF;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.doctor-profile-schedule > span:nth-child(2) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.doctor-profile-schedule > span:last-child { font-size: 11px; font-weight: 700; }
+.doctor-profile-schedule > span.is-active { color: #0F8A5F; }
+.doctor-profile-schedule > span.is-inactive { color: #94A3B8; }
+
+.doctor-profile-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 15px;
+  border-radius: 11px;
+  border: 1px dashed #B8D4EA;
+  background: #F4F9FD;
+  color: #64748B;
+  font-size: 11px;
+}
+
+.doctor-profile-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 42, 70, 0.45);
+}
+
+.doctor-profile-modal {
+  width: min(620px, 100%);
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #D6E6F5;
+  border-radius: 16px;
+  background: #FFFFFF;
+  box-shadow: 0 20px 50px rgba(10, 88, 156, 0.22);
+}
+
+.doctor-profile-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  border-bottom: 1px solid #EEF2F7;
+}
+
+.doctor-profile-modal-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #17324D;
+}
+
+.doctor-profile-modal-close {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #EEF2F7;
+  border-radius: 9px;
+  background: #FFFFFF;
+  color: #64748B;
+  cursor: pointer;
+}
+
+.doctor-profile-modal-body {
+  padding: 20px 22px;
+  overflow-y: auto;
+}
+
+.doctor-profile-photo-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.doctor-profile-photo-preview {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0A78D2, #0A589C);
+  color: #FFFFFF;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.doctor-profile-photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.doctor-profile-photo-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.doctor-profile-photo-copy strong { font-size: 12px; font-weight: 800; color: #17324D; }
+.doctor-profile-photo-copy p { margin: 0; font-size: 11px; color: #64748B; }
+
+.doctor-profile-photo-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 7px 11px;
+  border: 1px solid #D6E6F5;
+  border-radius: 9px;
+  background: #FFFFFF;
+  color: #0A589C;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.doctor-profile-photo-button input { display: none; }
+
+.doctor-profile-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.doctor-profile-form-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.doctor-profile-form-field.is-wide { grid-column: 1 / -1; }
+.doctor-profile-form-field > span { font-size: 10px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #94A3B8; }
+.doctor-profile-form-field input,
+.doctor-profile-form-field textarea {
+  width: 100%;
+  padding: 8px 2px;
+  border: none;
+  border-bottom: 1px solid #CBD5E1;
+  border-radius: 0;
+  background: transparent;
+  color: #17324D;
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+  transition: border-color 0.18s ease;
+}
+.doctor-profile-form-field input.doctor-profile-form-field-readonly {
+  background: #F1F5F9;
+  border-bottom-color: #E2E8F0;
+  color: #475569;
+  padding: 8px 10px;
+  border-radius: 8px 8px 0 0;
+  cursor: not-allowed;
+}
+.doctor-profile-form-field input:not(.doctor-profile-form-field-readonly):focus,
+.doctor-profile-form-field textarea:focus { outline: none; border-color: #0A78D2; background: transparent; }
+.doctor-profile-form-field em,
+.doctor-profile-error { font-size: 11px; font-style: normal; color: #B91C1C; }
+
+.doctor-profile-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 22px;
+  border-top: 1px solid #EEF2F7;
+  background: #F9FCFF;
+}
+
+.doctor-profile-modal-cancel,
+.doctor-profile-modal-save {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.doctor-profile-modal-cancel { border: 1px solid #D6E6F5; background: #FFFFFF; color: #475569; }
+.doctor-profile-modal-save { border: none; background: #0A589C; color: #FFFFFF; }
+.doctor-profile-modal-cancel:disabled,
+.doctor-profile-modal-save:disabled { opacity: 0.6; cursor: default; }
+
+.doctor-alert {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #FFF5F5;
+  border: 1px solid #FECACA;
+  color: #B91C1C;
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .doctor-profile-wrapper { grid-template-columns: 1fr; }
+  .doctor-profile-form-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 620px) {
+  .doctor-portal-head { flex-direction: column; }
+  .doctor-profile-schedule { flex-wrap: wrap; }
+  .doctor-profile-modal-backdrop { padding: 12px; }
+  .doctor-profile-modal { max-height: calc(100vh - 24px); }
+  .doctor-profile-modal-head,
+  .doctor-profile-modal-body,
+  .doctor-profile-modal-footer { padding-left: 16px; padding-right: 16px; }
+}

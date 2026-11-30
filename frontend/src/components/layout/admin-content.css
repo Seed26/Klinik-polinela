@@ -1,0 +1,246 @@
+/* Global spacing system for ALL Admin pages.
+   Scoped under .admin-nav-content so doctor/patient portals are unaffected. */
+
+/* ---------- Font: Plus Jakarta Sans across the whole Admin portal ----------
+   Uses the single existing --font-main source. Scoped to .admin-nav-shell so
+   doctor/patient portals and public pages keep their current typography. */
+.admin-nav-shell,
+.admin-nav-shell *,
+.admin-nav-shell *::before,
+.admin-nav-shell *::after {
+  font-family: var(--font-main, 'Plus Jakarta Sans', sans-serif);
+}
+
+/* admin.css is shared with the doctor portal; override its monospace label
+   only inside Admin instead of editing the shared stylesheet. */
+.admin-nav-shell .medicine-code {
+  font-family: var(--font-main, 'Plus Jakarta Sans', sans-serif);
+}
+
+.admin-nav-shell {
+  --admin-space-1: 4px;
+  --admin-space-2: 8px;
+  --admin-space-3: 12px;
+  --admin-space-4: 16px;
+  --admin-space-5: 20px;
+  --admin-space-6: 24px;
+  --admin-space-7: 32px;
+  --admin-space-8: 40px;
+}
+
+/* Top-level rhythm: applies to the Dashboard fragment and any page section. */
+.admin-nav-shell .admin-nav-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-6);
+  min-width: 0;
+}
+
+/* ---------- Page heading (previously unstyled) ---------- */
+.admin-nav-content .page-heading-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--admin-space-6);
+  margin: 0 0 var(--admin-space-6);
+  padding-bottom: var(--admin-space-5);
+  border-bottom: 1px solid var(--border-color, #D6E6F5);
+}
+
+.admin-nav-content .page-heading-row > div:first-child { min-width: 0; }
+
+.admin-nav-content .page-heading-row .eyebrow {
+  display: block;
+  margin: 0 0 var(--admin-space-2);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
+.admin-nav-content .page-heading-row h1 {
+  margin: 0 0 var(--admin-space-2);
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--text-main, #17324D);
+}
+
+.admin-nav-content .page-heading-row p {
+  margin: 0;
+  max-width: 760px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-sub, #64748B);
+}
+
+.admin-nav-content .page-heading-row > :last-child { flex-shrink: 0; }
+
+/* ---------- Generic card surface (previously unstyled) ---------- */
+.admin-nav-content .surface-card {
+  background: var(--card-bg, #FFFFFF);
+  border: 1px solid var(--border-color, #D6E6F5);
+  border-radius: 14px;
+  padding: var(--admin-space-6);
+  box-shadow: 0 2px 10px rgba(10, 88, 156, 0.04);
+}
+
+.admin-nav-content .surface-heading {
+  margin-bottom: var(--admin-space-5);
+}
+
+.admin-nav-content .surface-heading h2 {
+  margin: 0 0 var(--admin-space-1);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-main, #17324D);
+}
+
+.admin-nav-content .surface-heading p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-sub, #64748B);
+}
+
+/* ---------- Loading / empty states (previously unstyled) ---------- */
+.admin-nav-content .loading-panel,
+.admin-nav-content .empty-state {
+  padding: var(--admin-space-7);
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-sub, #64748B);
+  background: var(--card-bg, #FFFFFF);
+  border: 1px dashed var(--border-color, #D6E6F5);
+  border-radius: 12px;
+}
+
+/* ---------- Modal dialog (previously unstyled) ---------- */
+.admin-nav-content .admin-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--admin-space-5);
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.admin-nav-content .admin-modal {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-5);
+  padding: var(--admin-space-6);
+  background: var(--card-bg, #FFFFFF);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+}
+
+.admin-nav-content .admin-modal header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-main, #17324D);
+}
+
+/* ---------- Grid utilities used by the notification page ---------- */
+.admin-nav-content .grid {
+  display: grid;
+  gap: var(--admin-space-5);
+}
+
+.admin-nav-content .grid-cols-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1024px) {
+  .admin-nav-content .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .admin-nav-content .lg\:col-span-5 { grid-column: span 5 / span 5; }
+  .admin-nav-content .lg\:col-span-7 { grid-column: span 7 / span 7; }
+  .admin-nav-content .lg\:col-span-12 { grid-column: span 12 / span 12; }
+}
+
+/* ---------- Dashboard spacing refinements ---------- */
+.admin-nav-content .hero-welcome-banner {
+  padding: 24px 28px;
+}
+
+.admin-nav-content .activity-queue-card {
+  padding: 22px 24px;
+}
+
+.admin-nav-content .activity-queue-header {
+  margin-bottom: var(--admin-space-5);
+}
+
+.admin-nav-content .activity-table thead th {
+  padding: 11px 14px;
+}
+
+.admin-nav-content .activity-table tbody td {
+  padding: 13px 14px;
+}
+
+.admin-nav-content .activity-footer-action {
+  margin-top: var(--admin-space-5);
+}
+
+.admin-nav-content .stat-card-item {
+  padding: 16px 18px;
+  min-height: 108px;
+}
+
+.admin-nav-content .medicine-stock-panel {
+  padding: 20px 22px;
+}
+
+.admin-nav-content .clinic-page-footer {
+  margin-top: var(--admin-space-2);
+  padding-top: var(--admin-space-6);
+  padding-bottom: var(--admin-space-4);
+}
+
+/* ---------- Schedule / queue / medicine form rhythm ---------- */
+.admin-nav-content .schedule-cards-grid { gap: 18px; }
+.admin-nav-content .schedule-item-card { padding: 20px 22px; }
+.admin-nav-content .schedule-form-fields { gap: 18px; }
+.admin-nav-content .schedule-form label { gap: var(--admin-space-2); }
+.admin-nav-content .schedule-form-actions { gap: 14px; }
+.admin-nav-content .footer-actions { gap: 14px; }
+.admin-nav-content .kpi-card-v2 { padding: 22px; }
+.admin-nav-content .tab-content-v2 { padding: 24px; }
+.admin-nav-content .medicine-card-content { padding: 18px; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1280px) {
+  .admin-nav-content .page-heading-row h1 { font-size: 22px; }
+}
+
+@media (max-width: 900px) {
+  .admin-nav-content .page-heading-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--admin-space-4);
+  }
+  .admin-nav-content .page-heading-row > :last-child { flex-shrink: 1; }
+}
+
+@media (max-width: 768px) {
+  .admin-nav-shell .admin-nav-content { gap: var(--admin-space-5); }
+  .admin-nav-content .hero-welcome-banner { padding: 20px; }
+  .admin-nav-content .activity-queue-card,
+  .admin-nav-content .surface-card { padding: 18px; }
+  .admin-nav-content .activity-table thead th,
+  .admin-nav-content .activity-table tbody td { padding: 10px; }
+  .admin-nav-content .clinic-page-footer { padding-top: var(--admin-space-5); }
+}
+
+@media (max-width: 520px) {
+  .admin-nav-content .page-heading-row h1 { font-size: 20px; }
+  .admin-nav-content .page-heading-row p { font-size: 12px; }
+  .admin-nav-content .surface-card { padding: 16px; }
+  .admin-nav-content .schedule-item-card { padding: 16px; }
+}

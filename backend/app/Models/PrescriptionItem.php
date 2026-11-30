@@ -15,7 +15,13 @@ class PrescriptionItem extends Model
         'prescription_id',
         'medicine_id',
         'quantity',
+        'quantity_given',
         'dosage_instructions',
+    ];
+
+    protected $casts = [
+        'quantity' => 'integer',
+        'quantity_given' => 'integer',
     ];
 
     public function prescription()
